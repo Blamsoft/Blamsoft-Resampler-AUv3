@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="22505" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" colorMatched="YES" initialViewController="BYZ-38-t0r">
+    <device id="retina6_72" orientation="landscape" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22504"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--Resampler View Controller-->
+        <scene sceneID="tne-QT-ifu">
+            <objects>
+                <viewController id="BYZ-38-t0r" customClass="ResamplerViewController" customModule="ResamplerFramework" sceneMemberID="viewController">
+                    <layoutGuides>
+                        <viewControllerLayoutGuide type="top" id="Uk4-vj-AcR"/>
+                        <viewControllerLayoutGuide type="bottom" id="XW2-nS-29U"/>
+                    </layoutGuides>
+                    <view key="view" contentMode="scaleToFill" id="8bC-Xf-vdC">
+                        <rect key="frame" x="0.0" y="0.0" width="932" height="430"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" image="Blamsoft.png" translatesAutoresizingMaskIntoConstraints="NO" id="0fj-y7-jik">
+                                <rect key="frame" x="232" y="574" width="137" height="18"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                            </imageView>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CL6-51-NjK" customClass="BWCircularSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="269" y="147" width="88" height="160"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Depth"/>
+                                    <userDefinedRuntimeAttribute type="boolean" keyPath="zeroCenter" value="NO"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="Bits"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="depthSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="RlO-uK-CeG"/>
+                                    <action selector="depthSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="scM-Ox-hCM"/>
+                                    <action selector="depthSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="5Xr-sD-RLZ"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zft-7O-yxC" customClass="BWCircularSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="58" y="124" width="91.5" height="154"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Rate"/>
+                                    <userDefinedRuntimeAttribute type="boolean" keyPath="zeroCenter" value="NO"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="Hz"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="rateSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="jod-U2-3A3"/>
+                                    <action selector="rateSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="pOb-Do-xYy"/>
+                                    <action selector="rateSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="IN7-TT-sr6"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="VJW-Pm-YSY" customClass="LinearSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="112" y="46" width="89.5" height="93"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Quality"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="downsamplerQualityChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="T7K-dt-01V"/>
+                                    <action selector="downsamplerQualityDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="ZBZ-bG-zpl"/>
+                                    <action selector="downsamplerQualityDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="Dhg-Ko-Oxa"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="u7W-mp-cT0" customClass="LinearSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="310" y="63" width="97.5" height="93"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Algorithm"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="quantizerAlgorithmChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="jeE-dZ-WEA"/>
+                                    <action selector="quantizerAlgorithmDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="tPF-oo-IVi"/>
+                                    <action selector="quantizerAlgorithmDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="bEy-YT-9Oi"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Fp4-CD-PQS" customClass="LinearSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="505" y="63" width="94.5" height="101"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Quality"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="upsamplerQualityChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="QEX-2g-HzX"/>
+                                    <action selector="upsamplerQualityDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="mdF-6y-oSc"/>
+                                    <action selector="upsamplerQualityDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="5er-iT-sDM"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Elh-q1-GiV">
+                                <rect key="frame" x="206" y="22" width="8" height="279"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="iS0-2C-cIp">
+                                <rect key="frame" x="406.5" y="28" width="7.5" height="273"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ilt-1N-tVK" customClass="DropdownBox" customModule="ResamplerFramework">
+                                <rect key="frame" x="15" y="46" width="89.5" height="93"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <connections>
+                                    <action selector="downsamplerModeChange:" destination="BYZ-38-t0r" eventType="touchUpInside" id="YKY-yH-Wwi"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="UHa-KH-rYz" customClass="DropdownBox" customModule="ResamplerFramework">
+                                <rect key="frame" x="222" y="63" width="89.5" height="93"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <connections>
+                                    <action selector="quantizerModeChange:" destination="BYZ-38-t0r" eventType="touchUpInside" id="3WR-IY-OuP"/>
+                                </connections>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1oI-wY-MLH" customClass="DropdownBox" customModule="ResamplerFramework">
+                                <rect key="frame" x="422" y="63" width="89.5" height="93"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <connections>
+                                    <action selector="upsamplerModeChange:" destination="BYZ-38-t0r" eventType="touchUpInside" id="j3P-TW-uQ0"/>
+                                </connections>
+                            </view>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="Downsampler" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="ywJ-Gu-xv0">
+                                <rect key="frame" x="6" y="22" width="108" height="33"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="Quantizer" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Nqj-8Z-mEw">
+                                <rect key="frame" x="227" y="22" width="108" height="33"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="Upsampler" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="oNm-Z6-CaI">
+                                <rect key="frame" x="427" y="22" width="108" height="33"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="XhV-fl-Ne5">
+                                <rect key="frame" x="426" y="164" width="158" height="10"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                            </view>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Emw-MF-xtX" customClass="DropdownBox" customModule="ResamplerFramework">
+                                <rect key="frame" x="422" y="225" width="76" height="86"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <connections>
+                                    <action selector="routingModeChange:" destination="BYZ-38-t0r" eventType="touchUpInside" id="8Ma-VF-L9Z"/>
+                                </connections>
+                            </view>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="Routing" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="YYS-mR-tsu">
+                                <rect key="frame" x="426" y="184" width="108" height="33"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="17"/>
+                                <color key="textColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <nil key="highlightedColor"/>
+                            </label>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" image="ResamplerLogo.png" translatesAutoresizingMaskIntoConstraints="NO" id="S7X-hb-Yio">
+                                <rect key="frame" x="6" y="2" width="197" height="18"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                            </imageView>
+                            <view contentMode="scaleToFill" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="oTg-H9-gQC" customClass="BWCircularSlider" customModule="ResamplerFramework">
+                                <rect key="frame" x="498" y="184" width="85.5" height="136"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                                <userDefinedRuntimeAttributes>
+                                    <userDefinedRuntimeAttribute type="number" keyPath="knobValue">
+                                        <real key="value" value="0.25"/>
+                                    </userDefinedRuntimeAttribute>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="labelText" value="Mix"/>
+                                    <userDefinedRuntimeAttribute type="boolean" keyPath="zeroCenter" value="NO"/>
+                                    <userDefinedRuntimeAttribute type="string" keyPath="unitsText" value="%"/>
+                                </userDefinedRuntimeAttributes>
+                                <connections>
+                                    <action selector="mixSliderChanged:" destination="BYZ-38-t0r" eventType="editingChanged" id="i64-Nr-xWf"/>
+                                    <action selector="mixSliderDidBegin:" destination="BYZ-38-t0r" eventType="editingDidBegin" id="VKa-MZ-bXi"/>
+                                    <action selector="mixSliderDidEnd:" destination="BYZ-38-t0r" eventType="editingDidEnd" id="DvH-LI-zcR"/>
+                                </connections>
+                            </view>
+                        </subviews>
+                        <color key="backgroundColor" red="0.66666668653488159" green="0.66666668653488159" blue="0.66666668653488159" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                    </view>
+                    <connections>
+                        <outlet property="blamsoftLogo" destination="0fj-y7-jik" id="wzd-q4-XwY"/>
+                        <outlet property="depthSlider" destination="CL6-51-NjK" id="a5X-dV-IwP"/>
+                        <outlet property="downsamplerLabel" destination="ywJ-Gu-xv0" id="THV-ov-KsT"/>
+                        <outlet property="downsamplerModeBox" destination="Ilt-1N-tVK" id="gHf-sc-0Tx"/>
+                        <outlet property="downsamplerQualitySlider" destination="VJW-Pm-YSY" id="hmu-Yp-Gcs"/>
+                        <outlet property="dqDivider" destination="Elh-q1-GiV" id="RIb-9N-TXj"/>
+                        <outlet property="mixSlider" destination="oTg-H9-gQC" id="cTG-rC-nVf"/>
+                        <outlet property="quDivider" destination="iS0-2C-cIp" id="wdn-1q-MbG"/>
+                        <outlet property="quantizerAlgorithmSlider" destination="u7W-mp-cT0" id="G8J-kL-siF"/>
+                        <outlet property="quantizerLabel" destination="Nqj-8Z-mEw" id="mf2-8V-rwk"/>
+                        <outlet property="quantizerModeBox" destination="UHa-KH-rYz" id="YjR-Ye-EE4"/>
+                        <outlet property="rateSlider" destination="zft-7O-yxC" id="n8J-RW-H2Q"/>
+                        <outlet property="resamplerLogo" destination="S7X-hb-Yio" id="OOq-Xr-ClB"/>
+                        <outlet property="routingLabel" destination="YYS-mR-tsu" id="5RH-iN-peR"/>
+                        <outlet property="routingModeBox" destination="Emw-MF-xtX" id="8hO-yE-btj"/>
+                        <outlet property="upsamplerLabel" destination="oNm-Z6-CaI" id="LLw-yt-LpS"/>
+                        <outlet property="upsamplerModeBox" destination="1oI-wY-MLH" id="4jy-P5-XOi"/>
+                        <outlet property="upsamplerQualitySlider" destination="Fp4-CD-PQS" id="YJF-6S-fXh"/>
+                        <outlet property="urDivider" destination="XhV-fl-Ne5" id="r3t-VM-5lw"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="dkx-z0-nzr" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="324.0712468193384" y="196"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="Blamsoft.png" width="2644" height="340"/>
+        <image name="ResamplerLogo.png" width="1699" height="162"/>
+    </resources>
+</document>

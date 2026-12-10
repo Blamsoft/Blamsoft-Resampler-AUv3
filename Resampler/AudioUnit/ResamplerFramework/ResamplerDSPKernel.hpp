@@ -1,0 +1,382 @@
+/*
+	<samplecode>
+		<abstract>
+			A DSPKernel subclass implementing the realtime signal processing portion of the Resampler audio unit.
+		</abstract>
+	</samplecode>
+*/
+
+#ifndef FilterDSPKernel_hpp
+#define FilterDSPKernel_hpp
+
+#import "JukeboxTypes.h"
+#import "properties.h"
+#import "outputs.h"
+#import "dsp.h"
+#import "DSPKernel.hpp"
+#import "ParameterRamper.hpp"
+
+static inline float convertBadValuesToZero(float x) {
+	/*
+		Eliminate denormals, not-a-numbers, and infinities.
+		Denormals will fail the first test (absx > 1e-15), infinities will fail 
+        the second test (absx < 1e15), and NaNs will fail both tests. Zero will
+        also fail both tests, but since it will get set to zero that is OK.
+	*/
+		
+	float absx = fabs(x);
+
+    if (absx > 1e-15 && absx < 1e15) {
+		return x;
+	}
+
+    return 0.0;
+}
+
+enum {
+    ResamplerParamDownsamplerMode = 0,
+    ResamplerParamQuantizerMode,
+    ResamplerParamUpsamplerMode,
+    ResamplerParamRoutingMode,
+    ResamplerParamDownsamplerQuality,
+    ResamplerParamQuantizerAlgorithm,
+    ResamplerParamUpsamplerQuality,
+    ResamplerParamRate,
+    ResamplerParamDepth,
+    ResamplerParamMix,
+};
+
+static inline double squared(double x) {
+    return x * x;
+}
+
+/*
+	ResamplerDSPKernel
+	Performs our filter signal processing.
+	As a non-ObjC class, this is safe to use from render thread.
+*/
+class ResamplerDSPKernel : public DSPKernel {
+public:
+    // MARK: Types
+	struct FilterState {
+		float x1 = 0.0;
+		float x2 = 0.0;
+		float y1 = 0.0;
+		float y2 = 0.0;
+		
+		void clear() {
+			x1 = 0.0;
+			x2 = 0.0;
+			y1 = 0.0;
+			y2 = 0.0;
+		}
+
+		void convertBadStateValuesToZero() {
+			/*
+				These filters work by feedback. If an infinity or NaN should come 
+                into the filter input, the feedback variables can become infinity 
+                or NaN which will cause the filter to stop operating. This function
+                clears out any bad numbers in the feedback variables.
+			*/
+			x1 = convertBadValuesToZero(x1);
+			x2 = convertBadValuesToZero(x2);
+			y1 = convertBadValuesToZero(y1);
+			y2 = convertBadValuesToZero(y2);
+		}
+	};
+	
+    // MARK: Member Functions
+
+    ResamplerDSPKernel() {
+        properties = new data_t();
+        properties_prev = new data_t();
+        outputs = new outputs_t();
+        outputs_prev = new outputs_t();
+        state = new dsp_t(properties, outputs);
+        state_prev = new dsp_t(properties_prev, outputs_prev);
+        outputl = new float[4096];
+        outputl_prev = new float[4096];
+        outputr = new float[4096];
+        outputr_prev = new float[4096];
+        cross_fader = 1.0f;
+    }
+
+    ~ResamplerDSPKernel() {
+        delete properties;
+        delete properties_prev;
+        delete outputs;
+        delete outputs_prev;
+        delete state;
+        delete state_prev;
+        delete[] outputl;
+        delete[] outputl_prev;
+        delete[] outputr;
+        delete[] outputr_prev;
+    }
+	
+	void init(int channelCount, double inSampleRate) {
+		sampleRate = float(inSampleRate);
+		nyquist = 0.5 * sampleRate;
+		inverseNyquist = 1.0 / nyquist;
+	}
+	
+	void reset() {
+        state->reset();
+	}
+	
+	void setParameter(AUParameterAddress address, AUValue value) {
+        switch (address) {
+            case ResamplerParamDownsamplerMode:
+                downsamplerModeValue = value;
+                break;
+            case ResamplerParamQuantizerMode:
+                quantizerModeValue = value;
+                break;
+            case ResamplerParamUpsamplerMode:
+                upsamplerModeValue = value;
+                break;
+            case ResamplerParamRoutingMode:
+                routingModeValue = value;
+                break;
+            case ResamplerParamDownsamplerQuality:
+                downsamplerQualityValue = value;
+                break;
+            case ResamplerParamQuantizerAlgorithm:
+                quantizerAlgorithmValue = value;
+                break;
+            case ResamplerParamUpsamplerQuality:
+                upsamplerQualityValue = value;
+                break;
+            case ResamplerParamRate:
+                rateRamper.set(value);
+                break;
+            case ResamplerParamDepth:
+                depthRamper.set(value);
+                break;
+            case ResamplerParamMix:
+                mixRamper.set(value);
+                break;
+        }
+	}
+
+	AUValue getParameter(AUParameterAddress address) {
+        // Return the goal. It is not thread safe to return the ramping value.
+        switch (address) {
+            case ResamplerParamDownsamplerMode:
+                return downsamplerModeValue;
+            case ResamplerParamQuantizerMode:
+                return quantizerModeValue ;
+            case ResamplerParamUpsamplerMode:
+                return upsamplerModeValue;
+            case ResamplerParamRoutingMode:
+                return routingModeValue;
+            case ResamplerParamDownsamplerQuality:
+                return downsamplerQualityValue;
+            case ResamplerParamQuantizerAlgorithm:
+                return quantizerAlgorithmValue;
+            case ResamplerParamUpsamplerQuality:
+                return upsamplerQualityValue;
+            case ResamplerParamRate:
+                return rateRamper.goal();
+            case ResamplerParamDepth:
+                return depthRamper.goal();
+            case ResamplerParamMix:
+                return mixRamper.goal();
+			default:
+                return 0.0f;
+        }
+	}
+
+	void startRamp(AUParameterAddress address, AUValue value, AUAudioFrameCount duration) override {
+        switch (address) {
+            case ResamplerParamDownsamplerMode:
+                downsamplerModeValue = value;
+                break;
+            case ResamplerParamQuantizerMode:
+                quantizerModeValue = value;
+                break;
+            case ResamplerParamUpsamplerMode:
+                upsamplerModeValue = value;
+                break;
+            case ResamplerParamRoutingMode:
+                routingModeValue = value;
+                break;
+            case ResamplerParamDownsamplerQuality:
+                downsamplerQualityValue = value;
+                break;
+            case ResamplerParamQuantizerAlgorithm:
+                quantizerAlgorithmValue = value;
+                break;
+            case ResamplerParamUpsamplerQuality:
+                upsamplerQualityValue = value;
+                break;
+            case ResamplerParamRate:
+                rateRamper.startRamp(value, duration);
+                break;
+            case ResamplerParamDepth:
+                depthRamper.startRamp(value, duration);
+                break;
+            case ResamplerParamMix:
+                mixRamper.startRamp(value, duration);
+                break;
+		}
+	}
+	
+	void setBuffers(AudioBufferList* inBufferList, AudioBufferList* outBufferList) {
+		inBufferListPtr = inBufferList;
+		outBufferListPtr = outBufferList;
+	}
+	
+	void process(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) override {
+        //printf("%d\n", frameCount);
+        int downsampler_mode = downsamplerModeValue;
+        int quantizer_mode = quantizerModeValue;
+        int upsampler_mode = upsamplerModeValue;
+        int routing_mode = routingModeValue;
+        int downsampler_quality = downsamplerQualityValue;
+        int quantizer_algorithm = quantizerAlgorithmValue;
+        int upsampler_quality = upsamplerQualityValue;
+        if (downsampler_mode != downsampler_mode_prev || quantizer_mode != quantizer_mode_prev || upsampler_mode != upsampler_mode_prev || routing_mode != routing_mode_prev || downsampler_quality != downsampler_quality_prev || quantizer_algorithm != quantizer_algorithm_prev ||upsampler_quality != upsampler_quality_prev) {
+            cross_fader = 0;
+            data_t *properties_swap = properties;
+            properties = properties_prev;
+            properties_prev = properties_swap;
+            outputs_t *outputs_swap = outputs;
+            outputs = outputs_prev;
+            outputs_prev = outputs_swap;
+            dsp_t *state_swap = state;
+            state = state_prev;
+            state_prev = state_swap;
+        }
+        downsampler_mode_prev = downsampler_mode;
+        quantizer_mode_prev = quantizer_mode;
+        upsampler_mode_prev = upsampler_mode;
+        routing_mode_prev = routing_mode;
+        downsampler_quality_prev = downsampler_quality;
+        quantizer_algorithm_prev = quantizer_algorithm;
+        upsampler_quality_prev = upsampler_quality;
+        
+        //printf("d-mode: %d, q-mode: %d, u-mode: %d, r-mode: %d, d-quality: %d, q-algo: %d, u-quality: %d, rate: %f, depth: %f, mix: %f\n", downsampler_mode, quantizer_mode, upsampler_mode, routing_mode, downsampler_quality, quantizer_algorithm, upsampler_quality, rate_value, depth_value, mix);
+        
+        // For each sample
+        for (int frameIndex = 0; frameIndex < frameCount; frameIndex += 64) {
+
+            double rate_value = 0.0;
+            double depth_value = 0.0;
+            double mix = 0.0;
+            for (int i = 0; i < 64; i++) {
+                rate_value = double(rateRamper.getStep());
+                depth_value = double(depthRamper.getStep());
+                mix = double(mixRamper.getStep())/100;
+            }
+            
+            // properties
+            properties->system_sample_rate = sampleRate;
+            properties->onoffbypass = 1;
+            if (downsampler_mode < 2) {
+                properties->downsample_enable = true;
+                properties->downsample_algorithm = 6*downsampler_mode + downsampler_quality;
+                properties->downsample_rate_with_cv = log10(rate_value/100)/log10(2)/8.7846348455575205777914165223737;
+            }
+            else {
+                properties->downsample_enable = false;
+            }
+            if (quantizer_mode < 2) {
+                properties->quantize_enable = true;
+                properties->quantize_algorithm = 6*quantizer_mode + quantizer_algorithm;
+                properties->quantize_route = routing_mode;
+                properties->quantize_depth_with_cv = log10(depth_value/2.5)/log10(2)/2.6780719051126376521296805705106;
+            }
+            else {
+                properties->quantize_enable = false;
+            }
+            properties->upsample_algorithm = 6*upsampler_mode + upsampler_quality;
+            properties->dry_wet_with_cv = mix;
+            
+            // connections
+            properties->audio_in_left_connected = true;
+            properties->audio_in_right_connected = true;
+            properties->audio_out_left_connected = true;
+            properties->audio_out_right_connected = true;
+            
+            TJBox_AudioSample *input_buffers[2];
+            input_buffers[0] = (float*)inBufferListPtr->mBuffers[0].mData  + bufferOffset + frameIndex;
+            input_buffers[1] = (float*)inBufferListPtr->mBuffers[1].mData  + bufferOffset + frameIndex;
+            
+            TJBox_AudioSample *output_buffers[2];
+            output_buffers[0] = outputl + frameIndex;
+            output_buffers[1] = outputr + frameIndex;
+            
+            state->process(input_buffers, output_buffers, 64);
+            
+            if (cross_fader < 1.0f) {
+                output_buffers[0] = outputl_prev + frameIndex;
+                output_buffers[1] = outputr_prev + frameIndex;
+                
+                state_prev->process(input_buffers, output_buffers, 64);
+            }
+        }
+        
+        TJBox_AudioSample *output_buffers[2];
+        output_buffers[0] = (float*)outBufferListPtr->mBuffers[0].mData  + bufferOffset;
+        output_buffers[1] = (float*)outBufferListPtr->mBuffers[1].mData  + bufferOffset;
+        for (int i = 0; i < frameCount; i++) {
+            if (cross_fader < 1.0f) {
+                output_buffers[0][i] = (1 - cross_fader)*outputl_prev[i] + cross_fader*outputl[i];
+                output_buffers[1][i] = (1 - cross_fader)*outputr_prev[i] + cross_fader*outputr[i];
+                cross_fader += 1.0f/(sampleRate*0.1f); // 0.1 seconds
+            }
+            else {
+                output_buffers[0][i] = outputl[i];
+                output_buffers[1][i] = outputr[i];
+            }
+        }
+    }
+	
+    // MARK: Member Variables
+
+private:
+    data_t *properties;
+    data_t *properties_prev;
+    outputs_t *outputs;
+    outputs_t *outputs_prev;
+	dsp_t *state;
+    dsp_t *state_prev;
+    
+    float *outputl;
+    float *outputl_prev;
+    float *outputr;
+    float *outputr_prev;
+    
+    float cross_fader;
+    int downsampler_mode_prev;
+    int quantizer_mode_prev;
+    int upsampler_mode_prev;
+    int routing_mode_prev;
+    int downsampler_quality_prev;
+    int quantizer_algorithm_prev;
+    int upsampler_quality_prev;
+	
+	float sampleRate = 44100.0;
+	float nyquist = 0.5 * sampleRate;
+	float inverseNyquist = 1.0 / nyquist;
+	
+	AudioBufferList* inBufferListPtr = nullptr;
+	AudioBufferList* outBufferListPtr = nullptr;
+
+public:
+
+	// Parameters.
+    int downsamplerModeValue = 0;
+    int quantizerModeValue = 0;
+    int upsamplerModeValue = 0;
+    int routingModeValue = 0;
+    int downsamplerQualityValue = 0;
+    int quantizerAlgorithmValue = 0;
+    int upsamplerQualityValue = 0;
+    ParameterRamper rateRamper = 0.0;
+    ParameterRamper depthRamper = 0.0;
+    ParameterRamper mixRamper = 0.0;
+};
+
+#endif /* FilterDSPKernel_hpp */
