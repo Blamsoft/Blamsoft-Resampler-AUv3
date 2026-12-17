@@ -1,6 +1,8 @@
 #!/bin/bash
-# Archive the native macOS Resampler app and upload it to TestFlight processing.
-# Does not submit for review, change pricing, or add testers.
+# Archive the native macOS Resampler app and upload it to TestFlight processing
+# for App Store Connect app 6848428066 (com.blamsoft.ResamplerMac).
+# Signs with Apple Distribution certificate 3YV6Y99BS6. Does not create or
+# revoke certificates, submit for review, change pricing, or add testers.
 # Secrets are read from the environment and are never printed.
 set -euo pipefail
 
@@ -10,10 +12,13 @@ cd "$ROOT"
 : "${ASC_KEY_ID:?}"
 : "${ASC_ISSUER_ID:?}"
 : "${ASC_KEY_P8:?}"
+: "${IOS_DIST_P12_BASE64:?}"
+: "${IOS_DIST_P12_PASSWORD:?}"
 
+TEAM="572SWLVR4Z"
 WORK="${RUNNER_TEMP:-/tmp}/resampler-mac-testflight"
 rm -rf "$WORK"
-mkdir -p "$WORK/private_keys"
+mkdir -p "$WORK/private_keys" "$WORK/signing"
 umask 077
 printf '%s\n' "$ASC_KEY_P8" > "$WORK/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 chmod 600 "$WORK/private_keys/AuthKey_${ASC_KEY_ID}.p8"
@@ -30,87 +35,138 @@ fail_logs() {
     fi
 }
 
-need_assets() {
-    cat <<'EOF'
-There is no App Store Connect app record for com.blamsoft.ResamplerMac. This workflow does not create one. Do not set pricing, do not submit for review, and do not revoke existing certificates.
-
-App Store Connect app
-  Name: Resampler Bitcrusher Mac
-  Platform: macOS
-  Bundle ID: com.blamsoft.ResamplerMac
-  SKU: resampler-bitcrusher-mac
-  Primary locale: en-US
-
-Bundle IDs (Certificates, Identifiers & Profiles), platform macOS
-  com.blamsoft.ResamplerMac
-    Name: Resampler Bitcrusher Mac
-  com.blamsoft.ResamplerMac.AppExtension
-    Name: Resampler Bitcrusher Mac Extension
-
-Profiles, if automatic signing still cannot create them
-  Name: Resampler Mac App Store
-    Type: Mac App Store
-    Bundle ID: com.blamsoft.ResamplerMac
-    Certificate: Apple Distribution
-    Secret: MAC_APP_PROFILE_BASE64 (base64 of the .mobileprovision)
-  Name: Resampler Mac Extension App Store
-    Type: Mac App Store
-    Bundle ID: com.blamsoft.ResamplerMac.AppExtension
-    Certificate: Apple Distribution
-    Secret: MAC_EXT_PROFILE_BASE64 (base64 of the .mobileprovision)
-
-Use the same Apple Distribution certificate as iOS. If that certificate's private key is not already available to Xcode cloud signing, also set IOS_DIST_P12_BASE64 and IOS_DIST_P12_PASSWORD. The embedded framework com.blamsoft.ResamplerMac.Framework is signed with that certificate and does not need its own profile.
-EOF
-}
-
-echo "Checking Mac bundle IDs and app record"
-set +e
+echo "Team ID: $TEAM"
 python3 "$ROOT/scripts/asc_api.py" mac-prereq
-prereq_status=$?
+python3 "$ROOT/scripts/asc_api.py" refresh-mac-profiles "$WORK/signing"
+
+echo "Checking for a Mac Installer Distribution certificate"
+set +e
+python3 "$ROOT/scripts/asc_api.py" mac-installer-certs >"$WORK/installer-certs.txt"
+installer_status=$?
 set -e
-if [ "$prereq_status" -ne 0 ]; then
-    need_assets
+if [ "$installer_status" -ne 0 ]; then
+    cat <<'EOF'
+No Mac Installer Distribution certificate is on the team.
+
+The Mac App Store profiles for com.blamsoft.ResamplerMac and
+com.blamsoft.ResamplerMac.AppExtension were created for Apple Distribution
+certificate 3YV6Y99BS6. The package still has to be signed with a Mac Installer
+Distribution certificate. This workflow does not create one and does not revoke
+any certificate. Create that certificate on the Apple Developer site and export
+its private key before uploading.
+EOF
+    exit "$installer_status"
+fi
+echo "Mac Installer Distribution certificate ids:"
+cat "$WORK/installer-certs.txt"
+
+printf '%s' "$IOS_DIST_P12_BASE64" | tr -d '[:space:]' | base64 -D > "$WORK/signing/dist.p12"
+chmod 600 "$WORK/signing/dist.p12"
+# Secrets stay mode 600. Everything created after this, including the archive
+# and the installer package, must be readable or App Store Connect rejects the
+# package with error 90255.
+umask 022
+if [ ! -s "$WORK/signing/dist.p12" ]; then
+    echo "IOS_DIST_P12_BASE64 did not decode to a certificate file"
     exit 1
 fi
 
-TEAM="$(python3 "$ROOT/scripts/asc_api.py" team-id)"
-echo "Team ID: $TEAM"
+KC="$WORK/build.keychain"
+KCPASS="$(openssl rand -hex 16)"
+security create-keychain -p "$KCPASS" "$KC"
+security default-keychain -s "$KC"
+security unlock-keychain -p "$KCPASS" "$KC"
+security set-keychain-settings -lut 3600 "$KC"
+security list-keychains -d user -s "$KC"
+security import "$WORK/signing/dist.p12" -k "$KC" -P "$IOS_DIST_P12_PASSWORD" -f pkcs12 -A \
+    -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/productbuild -T /usr/bin/xcodebuild >/dev/null
+security set-key-partition-list -S apple-tool:,apple:,codesign:,productbuild: -s -k "$KCPASS" "$KC" >/dev/null
+security find-identity -v -p codesigning "$KC" | grep -e 'Apple Distribution' -e 'valid identities' || true
 
-archive_and_upload() {
-    local style="$1"
-    local archive="$WORK/ResamplerMac.xcarchive"
-    rm -rf "$archive"
-    local -a sign_settings
-    if [ "$style" = "manual" ]; then
-        sign_settings=(CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Apple Distribution" DEVELOPMENT_TEAM="$TEAM")
-    else
-        sign_settings=(CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM")
-    fi
+INSTALLER_NAME="$(security find-identity -v -p basic "$KC" | sed -n 's/.*"\(3rd Party Mac Developer Installer:.*\)"/\1/p; s/.*"\(Mac Installer Distribution:.*\)"/\1/p' | head -n 1)"
+if [ -z "$INSTALLER_NAME" ]; then
+    cat <<'EOF'
+A Mac Installer Distribution certificate exists on the team, but its private key
+is not in IOS_DIST_P12_BASE64. That secret holds Apple Distribution 3YV6Y99BS6
+only. This workflow will not create another certificate. Export the installer
+certificate and its private key, and provide them to this job, before the .pkg
+can be signed.
+EOF
+    echo "Installer certificate ids on the team:"
+    cat "$WORK/installer-certs.txt"
+    exit 2
+fi
+echo "installer identity: $INSTALLER_NAME"
 
-    set +e
-    xcodebuild \
-        -project "$ROOT/Resampler/AudioUnit/Resampler.xcodeproj" \
-        -scheme ResamplerMac \
-        -configuration Release \
-        -destination "generic/platform=macOS" \
-        -archivePath "$archive" \
-        -authenticationKeyPath "$ASC_KEY_PATH" \
-        -authenticationKeyID "$ASC_KEY_ID" \
-        -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-        archive \
-        "${sign_settings[@]}" \
-        >"$WORK/xcodebuild.log" 2>&1
-    local archive_status=$?
-    set -e
-    if [ "$archive_status" -ne 0 ]; then
-        echo "archive failed ($style)"
-        fail_logs
-        return "$archive_status"
-    fi
+PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
+mkdir -p "$PROFILES"
+for prov in "$WORK/signing/app.provisionprofile" "$WORK/signing/extension.provisionprofile"; do
+    security cms -D -i "$prov" > "$WORK/profile.plist"
+    UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "$WORK/profile.plist")"
+    cp "$prov" "$PROFILES/$UUID.provisionprofile"
+    echo "installed profile $UUID"
+done
 
-    local plist="$WORK/ExportOptions.plist"
-    if [ "$style" = "manual" ]; then
-        cat >"$plist" <<EOF
+ARCHIVE="$WORK/ResamplerMac.xcarchive"
+rm -rf "$ARCHIVE"
+set +e
+xcodebuild \
+    -project "$ROOT/Resampler/AudioUnit/Resampler.xcodeproj" \
+    -scheme ResamplerMac \
+    -configuration Release \
+    -destination "generic/platform=macOS" \
+    -archivePath "$ARCHIVE" \
+    archive \
+    CODE_SIGN_STYLE=Manual \
+    "CODE_SIGN_IDENTITY=Apple Distribution" \
+    DEVELOPMENT_TEAM="$TEAM" \
+    >"$WORK/xcodebuild.log" 2>&1
+archive_status=$?
+set -e
+if [ "$archive_status" -ne 0 ]; then
+    echo "archive failed"
+    fail_logs
+    exit "$archive_status"
+fi
+
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE/Info.plist")"
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$ARCHIVE/Info.plist")"
+echo "archived ResamplerMac $VERSION ($BUILD)"
+
+# App Store Connect rejects a Mac app without an ICNS icon that includes
+# 512pt@2x (error 90236). The Mac target has no asset catalog, so add the icon
+# built from the existing 1024x1024 App Store icon and sign the archive again.
+APP="$ARCHIVE/Products/Applications/ResamplerMac.app"
+mkdir -p "$APP/Contents/Resources"
+cp "$ROOT/Resampler/AudioUnit/ResamplerMac/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+/usr/libexec/PlistBuddy -c 'Delete :CFBundleIconFile' "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
+/usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon' "$APP/Contents/Info.plist"
+DIST_ID="$(security find-identity -v -p codesigning "$KC" | sed -n 's/.*) \([0-9A-F]*\) "Apple Distribution:.*/\1/p' | head -n 1)"
+if [ -z "$DIST_ID" ]; then
+    echo "Apple Distribution identity not found for re-signing"
+    exit 1
+fi
+APPEX="$APP/Contents/PlugIns/ResamplerMacExtension.appex"
+FW="$APP/Contents/Frameworks/ResamplerMac.framework"
+if [ -d "$FW" ]; then
+    codesign --force --timestamp --sign "$DIST_ID" "$FW"
+fi
+codesign --force --timestamp --options runtime --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMacExtension/ResamplerMacExtension.entitlements" --sign "$DIST_ID" "$APPEX"
+codesign --force --timestamp --options runtime --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMac/ResamplerMac.entitlements" --sign "$DIST_ID" "$APP"
+codesign --verify --deep --strict "$APP"
+echo "added AppIcon.icns and re-signed the archive"
+
+# App Store Connect rejects packages holding files only root can read (error
+# 90255). Make sure every file and directory in the archived app is readable.
+chmod -R a+rX "$APP"
+echo "---- archived app files that are not world-readable ----"
+find "$APP" ! -perm -a+r -print
+echo "---- ls -l@ of those files ----"
+find "$APP" ! -perm -a+r -exec ls -l@ {} \;
+echo "---- archived app mode summary ----"
+find "$APP" -print0 | xargs -0 ls -ld@ | awk '{print $1}' | sort | uniq -c
+
+cat >"$WORK/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -118,13 +174,15 @@ archive_and_upload() {
   <key>method</key>
   <string>app-store-connect</string>
   <key>destination</key>
-  <string>upload</string>
+  <string>export</string>
   <key>signingStyle</key>
   <string>manual</string>
   <key>teamID</key>
   <string>${TEAM}</string>
   <key>signingCertificate</key>
   <string>Apple Distribution</string>
+  <key>installerSigningCertificate</key>
+  <string>${INSTALLER_NAME}</string>
   <key>uploadSymbols</key>
   <true/>
   <key>manageAppVersionAndBuildNumber</key>
@@ -139,78 +197,56 @@ archive_and_upload() {
 </dict>
 </plist>
 EOF
-    else
-        cat >"$plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>method</key>
-  <string>app-store-connect</string>
-  <key>destination</key>
-  <string>upload</string>
-  <key>signingStyle</key>
-  <string>automatic</string>
-  <key>teamID</key>
-  <string>${TEAM}</string>
-  <key>uploadSymbols</key>
-  <true/>
-  <key>manageAppVersionAndBuildNumber</key>
-  <false/>
-</dict>
-</plist>
-EOF
-    fi
 
-    set +e
-    xcodebuild \
-        -exportArchive \
-        -archivePath "$archive" \
-        -exportPath "$WORK/export" \
-        -exportOptionsPlist "$plist" \
-        -authenticationKeyPath "$ASC_KEY_PATH" \
-        -authenticationKeyID "$ASC_KEY_ID" \
-        -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-        >>"$WORK/xcodebuild.log" 2>&1
-    local export_status=$?
-    set -e
-    if [ "$export_status" -ne 0 ]; then
-        echo "export/upload failed ($style)"
-        fail_logs
-        return "$export_status"
-    fi
-    echo "uploaded ($style)"
-}
-
-install_manual_signing() {
-    local dir="$1"
-    local kc="$WORK/build.keychain"
-    local pass kcpass
-    pass="$(cat "$dir/p12-password")"
-    kcpass="$(openssl rand -hex 16)"
-    security create-keychain -p "$kcpass" "$kc"
-    security default-keychain -s "$kc"
-    security unlock-keychain -p "$kcpass" "$kc"
-    security set-keychain-settings -lut 3600 "$kc"
-    security import "$dir/dist.p12" -k "$kc" -P "$pass" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
-    security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
-    local profiles="$HOME/Library/MobileDevice/Provisioning Profiles"
-    mkdir -p "$profiles"
-    for prov in "$dir/app.mobileprovision" "$dir/extension.mobileprovision"; do
-        local decoded="$WORK/profile.plist"
-        security cms -D -i "$prov" >"$decoded"
-        local uuid
-        uuid="$(/usr/libexec/PlistBuddy -c 'Print UUID' "$decoded")"
-        cp "$prov" "$profiles/$uuid.mobileprovision"
-        echo "installed profile $uuid"
-    done
-}
-
-if archive_and_upload automatic; then
-    echo "Mac TestFlight upload succeeded with automatic signing"
-    exit 0
+set +e
+xcodebuild \
+    -exportArchive \
+    -archivePath "$ARCHIVE" \
+    -exportPath "$WORK/export" \
+    -exportOptionsPlist "$WORK/ExportOptions.plist" \
+    >>"$WORK/xcodebuild.log" 2>&1
+export_status=$?
+set -e
+if [ "$export_status" -ne 0 ]; then
+    echo "export failed"
+    fail_logs
+    exit "$export_status"
 fi
 
-echo "Automatic signing did not upload. This workflow does not create or revoke certificates."
-need_assets
-exit 1
+PKG="$(find "$WORK/export" -name '*.pkg' -print | head -n 1)"
+if [ -z "$PKG" ]; then
+    echo "export did not produce a package"
+    find "$WORK/export" -print
+    exit 1
+fi
+echo "exported $PKG"
+
+EXPANDED="$WORK/pkg-expanded"
+rm -rf "$EXPANDED"
+pkgutil --expand-full "$PKG" "$EXPANDED"
+echo "---- package payload files that are not world-readable ----"
+find "$EXPANDED" ! -perm -a+r -print
+echo "---- ls -l@ of those package files ----"
+find "$EXPANDED" ! -perm -a+r -exec ls -l@ {} \;
+UNREADABLE="$(find "$EXPANDED" ! -perm -a+r | wc -l | tr -d ' ')"
+if [ "$UNREADABLE" != "0" ]; then
+    echo "package payload has $UNREADABLE unreadable files; repairing and re-signing"
+    chmod -R a+rX "$EXPANDED"
+    FLAT="$WORK/resigned-unsigned.pkg"
+    SIGNED="$WORK/resigned.pkg"
+    pkgutil --flatten "$EXPANDED" "$FLAT"
+    productsign --sign "$INSTALLER_NAME" "$FLAT" "$SIGNED"
+    PKG="$SIGNED"
+    rm -rf "$EXPANDED"
+    pkgutil --expand-full "$PKG" "$EXPANDED"
+    echo "---- unreadable files after repair ----"
+    find "$EXPANDED" ! -perm -a+r -print
+fi
+
+# altool looks for AuthKey_<id>.p8 under private_keys in the working directory.
+(
+    cd "$WORK"
+    xcrun altool --upload-app -f "$PKG" -t osx \
+        --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+)
+echo "uploaded (manual) $VERSION ($BUILD) to app 6848428066"

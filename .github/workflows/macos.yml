@@ -23,18 +23,14 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode.app
       - name: Build, auval, and DSP harness
         run: bash scripts/macos_auval.sh
-
-  testflight:
-    needs: build-auval
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/macos-v')
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
+      # Upload on the same runner. A second macos-latest job was cancelled
+      # after 15 minutes with "not acquired by Runner of type hosted".
       - name: Upload Mac build to TestFlight
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/macos-v')
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
         run: bash scripts/testflight_mac.sh
