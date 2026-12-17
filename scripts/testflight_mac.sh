@@ -62,6 +62,10 @@ cat "$WORK/installer-certs.txt"
 
 printf '%s' "$IOS_DIST_P12_BASE64" | tr -d '[:space:]' | base64 -D > "$WORK/signing/dist.p12"
 chmod 600 "$WORK/signing/dist.p12"
+# Secrets stay mode 600. Everything created after this, including the archive
+# and the installer package, must be readable or App Store Connect rejects the
+# package with error 90255.
+umask 022
 if [ ! -s "$WORK/signing/dist.p12" ]; then
     echo "IOS_DIST_P12_BASE64 did not decode to a certificate file"
     exit 1
@@ -155,11 +159,12 @@ echo "added AppIcon.icns and re-signed the archive"
 # App Store Connect rejects packages holding files only root can read (error
 # 90255). Make sure every file and directory in the archived app is readable.
 chmod -R a+rX "$APP"
-
-# The script sets umask 077 to protect the signing files, which also makes the
-# files xcodebuild writes during export readable only by their owner (error
-# 90255). Use a normal umask for the export and upload.
-umask 022
+echo "---- archived app files that are not world-readable ----"
+find "$APP" ! -perm -a+r -print
+echo "---- ls -l@ of those files ----"
+find "$APP" ! -perm -a+r -exec ls -l@ {} \;
+echo "---- archived app mode summary ----"
+find "$APP" -print0 | xargs -0 ls -ld@ | awk '{print $1}' | sort | uniq -c
 
 cat >"$WORK/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -169,7 +174,7 @@ cat >"$WORK/ExportOptions.plist" <<EOF
   <key>method</key>
   <string>app-store-connect</string>
   <key>destination</key>
-  <string>upload</string>
+  <string>export</string>
   <key>signingStyle</key>
   <string>manual</string>
   <key>teamID</key>
@@ -199,15 +204,49 @@ xcodebuild \
     -archivePath "$ARCHIVE" \
     -exportPath "$WORK/export" \
     -exportOptionsPlist "$WORK/ExportOptions.plist" \
-    -authenticationKeyPath "$ASC_KEY_PATH" \
-    -authenticationKeyID "$ASC_KEY_ID" \
-    -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
     >>"$WORK/xcodebuild.log" 2>&1
 export_status=$?
 set -e
 if [ "$export_status" -ne 0 ]; then
-    echo "export/upload failed"
+    echo "export failed"
     fail_logs
     exit "$export_status"
 fi
+
+PKG="$(find "$WORK/export" -name '*.pkg' -print | head -n 1)"
+if [ -z "$PKG" ]; then
+    echo "export did not produce a package"
+    find "$WORK/export" -print
+    exit 1
+fi
+echo "exported $PKG"
+
+EXPANDED="$WORK/pkg-expanded"
+rm -rf "$EXPANDED"
+pkgutil --expand-full "$PKG" "$EXPANDED"
+echo "---- package payload files that are not world-readable ----"
+find "$EXPANDED" ! -perm -a+r -print
+echo "---- ls -l@ of those package files ----"
+find "$EXPANDED" ! -perm -a+r -exec ls -l@ {} \;
+UNREADABLE="$(find "$EXPANDED" ! -perm -a+r | wc -l | tr -d ' ')"
+if [ "$UNREADABLE" != "0" ]; then
+    echo "package payload has $UNREADABLE unreadable files; repairing and re-signing"
+    chmod -R a+rX "$EXPANDED"
+    FLAT="$WORK/resigned-unsigned.pkg"
+    SIGNED="$WORK/resigned.pkg"
+    pkgutil --flatten "$EXPANDED" "$FLAT"
+    productsign --sign "$INSTALLER_NAME" "$FLAT" "$SIGNED"
+    PKG="$SIGNED"
+    rm -rf "$EXPANDED"
+    pkgutil --expand-full "$PKG" "$EXPANDED"
+    echo "---- unreadable files after repair ----"
+    find "$EXPANDED" ! -perm -a+r -print
+fi
+
+# altool looks for AuthKey_<id>.p8 under private_keys in the working directory.
+(
+    cd "$WORK"
+    xcrun altool --upload-app -f "$PKG" -t osx \
+        --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+)
 echo "uploaded (manual) $VERSION ($BUILD) to app 6848428066"
