@@ -60,6 +60,9 @@ private:
 
 public:
 	circular_buffer_t(void);
+	~circular_buffer_t();
+	circular_buffer_t(const circular_buffer_t&) = delete;
+	circular_buffer_t& operator=(const circular_buffer_t&) = delete;
 	void pushSample(TJBox_AudioSample sample);
 	TJBox_AudioSample popSample();
 	TJBox_AudioSample readSample(int i);

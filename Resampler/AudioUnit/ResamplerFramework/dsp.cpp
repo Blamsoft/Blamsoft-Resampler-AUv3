@@ -18,6 +18,11 @@ circular_buffer_t::circular_buffer_t(void) :
 	}
 }
 
+circular_buffer_t::~circular_buffer_t() {
+	delete[] samples;
+	samples = 0;
+}
+
 inline void circular_buffer_t::pushSample(TJBox_AudioSample sample) {
 	samples[head++] = sample;
 	if (head >= BUFFER_SIZE) {

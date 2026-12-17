@@ -9,8 +9,8 @@
 #ifndef DSPKernel_h
 #define DSPKernel_h
 
-#import <AudioToolbox/AudioToolbox.h>
-#import <algorithm>
+#include <AudioToolbox/AudioToolbox.h>
+#include <algorithm>
 
 template <typename T>
 T clamp(T input, T low, T high) {
@@ -26,7 +26,7 @@ public:
 	// Override to handle MIDI events.
 	virtual void handleMIDIEvent(AUMIDIEvent const& midiEvent) {}
 	
-	void processWithEvents(AudioTimeStamp const* timestamp, AUAudioFrameCount frameCount, AURenderEvent const* events);
+	virtual void processWithEvents(AudioTimeStamp const* timestamp, AUAudioFrameCount frameCount, AURenderEvent const* events);
 
 private:
 	void handleOneEvent(AURenderEvent const* event);
