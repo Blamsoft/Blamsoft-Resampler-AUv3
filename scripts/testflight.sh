@@ -56,6 +56,7 @@ security import "$WORK/signing/dist.p12" -k "$KC" -P "$IOS_DIST_P12_PASSWORD" -f
     -T /usr/bin/codesign -T /usr/bin/security -T /usr/bin/xcodebuild >/dev/null
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPASS" "$KC" >/dev/null
 echo "imported Apple Distribution identity"
+security find-identity -v -p codesigning "$KC" | grep -e 'Apple Distribution' -e 'valid identities' || true
 
 PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
 mkdir -p "$PROFILES"
@@ -78,7 +79,6 @@ xcodebuild \
     archive \
     CODE_SIGN_STYLE=Manual \
     "CODE_SIGN_IDENTITY=Apple Distribution" \
-    "CODE_SIGN_IDENTITY[sdk=iphoneos*]=Apple Distribution" \
     DEVELOPMENT_TEAM="$TEAM" \
     >"$WORK/xcodebuild.log" 2>&1
 archive_status=$?
