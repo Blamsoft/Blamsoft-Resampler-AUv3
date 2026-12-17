@@ -108,11 +108,11 @@ def list_distribution_certs():
 
 
 def ensure_distribution(out_dir):
-    """Create an Apple Distribution certificate if the team has none.
+    """Create an Apple Distribution certificate this run can sign with.
 
     Writes cert.cer, dist.p12, and p12-password into out_dir. Does not revoke
-    anything. Exits 2 when a certificate already exists (this run does not
-    have its private key). Exits 3 on HTTP 403.
+    anything. A certificate left from an earlier run is not reusable here,
+    because its private key never left that runner. Exits 3 on HTTP 403.
     """
     status, certs = list_distribution_certs()
     if status == 403:
@@ -122,8 +122,10 @@ def ensure_distribution(out_dir):
         sys.stderr.write("certificate list failed: HTTP %s\n" % status)
         return 1
     if certs:
-        sys.stderr.write("an Apple Distribution certificate already exists; this key cannot sign with it without its private key\n")
-        return 2
+        sys.stderr.write(
+            "Apple Distribution certificates already on the team: %s\n"
+            % ", ".join(item.get("id", "") for item in certs)
+        )
 
     os.makedirs(out_dir, exist_ok=True)
     key_path = os.path.join(out_dir, "dist.key")
@@ -164,8 +166,9 @@ def ensure_distribution(out_dir):
     )
     password = base64.urlsafe_b64encode(os.urandom(18)).decode()
     p12_path = os.path.join(out_dir, "dist.p12")
+    # -legacy so macOS `security import` can read the PKCS#12 MAC.
     subprocess.check_call(
-        ["openssl", "pkcs12", "-export", "-inkey", key_path, "-in", pem_path,
+        ["openssl", "pkcs12", "-export", "-legacy", "-inkey", key_path, "-in", pem_path,
          "-out", p12_path, "-passout", "pass:" + password],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -238,6 +241,141 @@ def write_profiles(out_dir, cert_id):
     return 0
 
 
+def ensure_bundle_id(identifier, name, platform):
+    status, bid = bundle_resource_id(identifier)
+    if status == 200:
+        return 200, bid
+    if status == 403:
+        return 403, None
+    if status not in (404, 200):
+        return status, None
+    status, raw = request(
+        "POST",
+        "/v1/bundleIds",
+        {
+            "data": {
+                "type": "bundleIds",
+                "attributes": {
+                    "identifier": identifier,
+                    "name": name,
+                    "platform": platform,
+                },
+            }
+        },
+    )
+    if status == 403:
+        sys.stderr.write("bundle id create forbidden for %s: HTTP 403\n" % identifier)
+        return 403, None
+    if status == 409:
+        status, bid = bundle_resource_id(identifier)
+        return status, bid
+    if status not in (200, 201):
+        sys.stderr.write("bundle id create failed for %s: HTTP %s\n" % (identifier, status))
+        return status, None
+    return 200, json.loads(raw.decode())["data"]["id"]
+
+
+def mac_prereq():
+    """Create the Mac bundle IDs and app record when the key is allowed to."""
+    specs = [
+        ("com.blamsoft.ResamplerMac", "Resampler Bitcrusher Mac"),
+        ("com.blamsoft.ResamplerMac.AppExtension", "Resampler Bitcrusher Mac Extension"),
+    ]
+    app_bundle = None
+    for identifier, name in specs:
+        status, bid = ensure_bundle_id(identifier, name, "MAC_OS")
+        if status == 403:
+            return 3
+        if bid is None:
+            return 1
+        if identifier == "com.blamsoft.ResamplerMac":
+            app_bundle = bid
+        sys.stderr.write("macOS bundle id ready: %s\n" % identifier)
+
+    status, raw = request("GET", "/v1/apps?filter[bundleId]=com.blamsoft.ResamplerMac&limit=1")
+    if status == 403:
+        sys.stderr.write("app lookup forbidden: HTTP 403\n")
+        return 3
+    if status == 200:
+        items = json.loads(raw.decode()).get("data") or []
+        if items:
+            sys.stderr.write("Mac app record already exists\n")
+            return 0
+    status, raw = request(
+        "POST",
+        "/v1/apps",
+        {
+            "data": {
+                "type": "apps",
+                "attributes": {
+                    "sku": "resampler-bitcrusher-mac",
+                    "primaryLocale": "en-US",
+                    "name": "Resampler Bitcrusher Mac",
+                },
+                "relationships": {
+                    "bundleId": {"data": {"type": "bundleIds", "id": app_bundle}}
+                },
+            }
+        },
+    )
+    if status == 403:
+        sys.stderr.write("app record create forbidden: HTTP 403\n")
+        return 3
+    if status == 409:
+        sys.stderr.write("Mac app record already exists\n")
+        return 0
+    if status not in (200, 201):
+        sys.stderr.write("app record create failed: HTTP %s\n" % status)
+        return 1
+    sys.stderr.write("created Mac app record\n")
+    return 0
+
+
+def write_mac_profiles(out_dir, cert_id):
+    specs = [
+        ("com.blamsoft.ResamplerMac", "Resampler Mac App Store", "app.mobileprovision"),
+        (
+            "com.blamsoft.ResamplerMac.AppExtension",
+            "Resampler Mac Extension App Store",
+            "extension.mobileprovision",
+        ),
+    ]
+    os.makedirs(out_dir, exist_ok=True)
+    for identifier, name, filename in specs:
+        status, bid = bundle_resource_id(identifier)
+        if status == 403:
+            sys.stderr.write("profile create forbidden: HTTP 403\n")
+            return 3
+        if bid is None:
+            return 1
+        status, raw = request(
+            "POST",
+            "/v1/profiles",
+            {
+                "data": {
+                    "type": "profiles",
+                    "attributes": {"name": name, "profileType": "MAC_APP_STORE"},
+                    "relationships": {
+                        "bundleId": {"data": {"type": "bundleIds", "id": bid}},
+                        "certificates": {
+                            "data": [{"type": "certificates", "id": cert_id}]
+                        },
+                    },
+                }
+            },
+        )
+        if status == 403:
+            sys.stderr.write("profile create forbidden: HTTP 403\n")
+            return 3
+        if status not in (200, 201):
+            sys.stderr.write("profile create failed for %s: HTTP %s\n" % (identifier, status))
+            return 1
+        content = json.loads(raw.decode())["data"]["attributes"]["profileContent"]
+        open(os.path.join(out_dir, filename), "wb").write(base64.b64decode(content))
+        sys.stderr.write("created Mac App Store profile for %s\n" % identifier)
+    return 0
+
+
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     if cmd == "team-id":
@@ -246,7 +384,13 @@ def main(argv):
         return ensure_distribution(argv[2])
     if cmd == "write-profiles":
         return write_profiles(argv[2], argv[3])
-    sys.stderr.write("usage: asc_api.py team-id | ensure-distribution DIR | write-profiles DIR CERT_ID\n")
+    if cmd == "mac-prereq":
+        return mac_prereq()
+    if cmd == "write-mac-profiles":
+        return write_mac_profiles(argv[2], argv[3])
+    sys.stderr.write(
+        "usage: asc_api.py team-id | ensure-distribution DIR | write-profiles DIR CERT_ID | mac-prereq | write-mac-profiles DIR CERT_ID\n"
+    )
     return 1
 
 

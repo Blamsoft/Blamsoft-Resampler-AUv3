@@ -6,7 +6,11 @@
 	Header for the embedded ResamplerFramework.
 */
 
+#if TARGET_OS_IPHONE
 @import UIKit;
+#else
+@import Foundation;
+#endif
 
 //! Project version number for ResamplerFramework.
 FOUNDATION_EXPORT double ResamplerFramework_VersionNumber;

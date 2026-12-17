@@ -23,10 +23,12 @@ Blamsoft's code in this repository is released under the [MIT License](LICENSE).
 The layout mirrors Blamsoft's internal source tree, so the relative paths inside the Xcode project keep working.
 
 ```
-Resampler/AudioUnit/Resampler.xcodeproj   Xcode project (app, app extension, framework, AUv3Host test host)
+Resampler/AudioUnit/Resampler.xcodeproj   Xcode project (iOS app, iOS extension, shared DSP, macOS app, macOS extension)
 Resampler/AudioUnit/ResamplerApp/            containing iOS app (includes the PDF user manual)
-Resampler/AudioUnit/ResamplerAppExtension/   the Audio Unit app extension
-Resampler/AudioUnit/ResamplerFramework/   shared framework: Audio Unit, DSP kernel, DSP code and views
+Resampler/AudioUnit/ResamplerAppExtension/   the iOS Audio Unit app extension
+Resampler/AudioUnit/ResamplerFramework/   shared Audio Unit, DSP kernel and DSP code (iOS and macOS compile these same files)
+Resampler/AudioUnit/ResamplerMac/            native macOS app that contains the Audio Unit
+Resampler/AudioUnit/ResamplerMacExtension/   macOS Audio Unit extension (factory only; DSP stays in the shared sources)
 Resampler/AudioUnit/AUv3Host/            Apple's sample Audio Unit host, used for testing
 Resampler/AudioUnit/Utility/             SimplePlayEngine (Apple sample code)
 ```
@@ -37,9 +39,10 @@ No proprietary SDK is needed: the project uses only Apple's iOS SDK (AudioToolbo
 
 1. Open `Resampler/AudioUnit/Resampler.xcodeproj` in Xcode on a Mac.
 2. In Signing & Capabilities, choose your own development team for each target (the original team ID was removed), and change the `com.blamsoft.*` bundle IDs if you will sign the app yourself.
-3. Build and run the app scheme on an iOS device or simulator. The app registers the Audio Unit; Audio Unit hosts such as GarageBand, AUM or the included AUv3Host can then load it.
+3. Build and run the **ResamplerApp** scheme on an iOS device or simulator. The app registers the Audio Unit; hosts such as GarageBand, AUM or the included AUv3Host can then load it.
+4. Build the **ResamplerMac** scheme for My Mac. It is a native macOS app (not Mac Catalyst) with bundle ID `com.blamsoft.ResamplerMac`. The Audio Unit extension is `com.blamsoft.ResamplerMac.AppExtension`. Both compile the same DSP and kernel sources as the iOS plug-in. The component type / subtype / manufacturer stays `aufx / fltr / bLam`.
 
-The project was last set up for iOS deployment targets 10.0 and 12.0, so a current Xcode may ask to update project settings.
+The iOS deployment target is 12.0 and the macOS deployment target is 12.0, so a current Xcode may ask to update project settings.
 
 ## What is not in this repository
 

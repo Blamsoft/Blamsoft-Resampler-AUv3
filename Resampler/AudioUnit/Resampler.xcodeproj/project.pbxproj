@@ -53,6 +53,25 @@
 		91E715C41B0AABAB00BD598C /* ResamplerFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 91236D551B08F52D00734C5E /* ResamplerFramework.framework */; };
 		927A95A11B1D3FFF007C1F90 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 927A95A01B1D3FFF007C1F90 /* AudioToolbox.framework */; };
 		927A95A31B1D400C007C1F90 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 927A95A21B1D400C007C1F90 /* AVFoundation.framework */; };
+
+		A40000011B08F52D00734C5E /* dsp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 081D9F211BF6EE1D00001B03 /* dsp.cpp */; };
+		A40000021B08F52D00734C5E /* kiss_fft.c in Sources */ = {isa = PBXBuildFile; fileRef = 08F8A98B1C135D640073F702 /* kiss_fft.c */; };
+		A40000031B08F52D00734C5E /* ResamplerAU.mm in Sources */ = {isa = PBXBuildFile; fileRef = 080438DA1BC49F9300DD6D3C /* ResamplerAU.mm */; };
+		A40000041B08F52D00734C5E /* DSPKernel.mm in Sources */ = {isa = PBXBuildFile; fileRef = 080438D81BC49F9300DD6D3C /* DSPKernel.mm */; };
+		A40000051B08F52D00734C5E /* ResamplerAU.h in Headers */ = {isa = PBXBuildFile; fileRef = 080438D91BC49F9300DD6D3C /* ResamplerAU.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		A40000061B08F52D00734C5E /* ResamplerFramework.h in Headers */ = {isa = PBXBuildFile; fileRef = 080438DB1BC49F9300DD6D3C /* ResamplerFramework.h */; settings = {ATTRIBUTES = (Public, ); }; };
+		A40000071B08F52D00734C5E /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A50000081B08F52D00734C5E /* AudioToolbox.framework */; };
+		A40000081B08F52D00734C5E /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A50000091B08F52D00734C5E /* AVFoundation.framework */; };
+		A40000091B08F59300734C5E /* ResamplerAUFactory.m in Sources */ = {isa = PBXBuildFile; fileRef = A50000051B08F59300734C5E /* ResamplerAUFactory.m */; };
+		A400000A1B08F59300734C5E /* ResamplerFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000021B08F52D00734C5E /* ResamplerFramework.framework */; };
+		A400000B1B08F59300734C5E /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A50000081B08F52D00734C5E /* AudioToolbox.framework */; };
+		A400000C1B08F59300734C5E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A500000A1B08F59300734C5E /* Foundation.framework */; };
+		A400000D1B08F42B00734C5E /* ResamplerMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000011B08F42B00734C5E /* ResamplerMacApp.swift */; };
+		A400000E1B08F42B00734C5E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A50000041B08F42B00734C5E /* PrivacyInfo.xcprivacy */; };
+		A400000F1B08F42B00734C5E /* ResamplerFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000021B08F52D00734C5E /* ResamplerFramework.framework */; };
+		A40000101B08F42B00734C5E /* ResamplerFramework.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000021B08F52D00734C5E /* ResamplerFramework.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A40000111B08F42B00734C5E /* ResamplerMacExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A20000021B08F59300734C5E /* ResamplerMacExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A40000121B08F42B00734C5E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A50000041B08F42B00734C5E /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +96,28 @@
 			remoteGlobalIDString = 91236D541B08F52D00734C5E;
 			remoteInfo = "FilterDemoFramework-iOS";
 		};
+
+		A10000071B08F52D00734C5E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 91D3DA0C1B023C03008FFFBB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000011B08F52D00734C5E;
+			remoteInfo = ResamplerMacFramework;
+		};
+		A10000081B08F52D00734C5E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 91D3DA0C1B023C03008FFFBB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000011B08F52D00734C5E;
+			remoteInfo = ResamplerMacFramework;
+		};
+		A20000091B08F59300734C5E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 91D3DA0C1B023C03008FFFBB /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A20000011B08F59300734C5E;
+			remoteInfo = ResamplerMacExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -98,6 +139,29 @@
 			dstSubfolderSpec = 13;
 			files = (
 				91236D811B08F59300734C5E /* ResamplerAppExtension.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		A30000061B08F42B00734C5E /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				A40000101B08F42B00734C5E /* ResamplerFramework.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000071B08F42B00734C5E /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A40000111B08F42B00734C5E /* ResamplerMacExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -160,6 +224,20 @@
 		91D3DA441B027F31008FFFBB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		927A95A01B1D3FFF007C1F90 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.0.sdk/System/Library/Frameworks/AudioToolbox.framework; sourceTree = DEVELOPER_DIR; };
 		927A95A21B1D400C007C1F90 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS9.0.sdk/System/Library/Frameworks/AVFoundation.framework; sourceTree = DEVELOPER_DIR; };
+
+		A10000021B08F52D00734C5E /* ResamplerFramework.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ResamplerFramework.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000021B08F59300734C5E /* ResamplerMacExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ResamplerMacExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A30000021B08F42B00734C5E /* ResamplerMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ResamplerMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A50000011B08F42B00734C5E /* ResamplerMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResamplerMacApp.swift; sourceTree = "<group>"; };
+		A50000021B08F42B00734C5E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A50000031B08F42B00734C5E /* ResamplerMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResamplerMac.entitlements; sourceTree = "<group>"; };
+		A50000041B08F42B00734C5E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		A50000051B08F59300734C5E /* ResamplerAUFactory.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ResamplerAUFactory.m; sourceTree = "<group>"; };
+		A50000061B08F59300734C5E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A50000071B08F59300734C5E /* ResamplerMacExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ResamplerMacExtension.entitlements; sourceTree = "<group>"; };
+		A50000081B08F52D00734C5E /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		A50000091B08F52D00734C5E /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		A500000A1B08F59300734C5E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -192,6 +270,34 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		A10000041B08F52D00734C5E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000071B08F52D00734C5E /* AudioToolbox.framework in Frameworks */,
+				A40000081B08F52D00734C5E /* AVFoundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000041B08F59300734C5E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A400000A1B08F59300734C5E /* ResamplerFramework.framework in Frameworks */,
+				A400000B1B08F59300734C5E /* AudioToolbox.framework in Frameworks */,
+				A400000C1B08F59300734C5E /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000041B08F42B00734C5E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A400000F1B08F42B00734C5E /* ResamplerFramework.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -271,12 +377,36 @@
 			path = Utility;
 			sourceTree = SOURCE_ROOT;
 		};
+
+		A60000011B08F42B00734C5E /* ResamplerMac */ = {
+			isa = PBXGroup;
+			children = (
+				A50000011B08F42B00734C5E /* ResamplerMacApp.swift */,
+				A50000021B08F42B00734C5E /* Info.plist */,
+				A50000031B08F42B00734C5E /* ResamplerMac.entitlements */,
+			);
+			path = ResamplerMac;
+			sourceTree = "<group>";
+		};
+		A60000021B08F59300734C5E /* ResamplerMacExtension */ = {
+			isa = PBXGroup;
+			children = (
+				A50000051B08F59300734C5E /* ResamplerAUFactory.m */,
+				A50000061B08F59300734C5E /* Info.plist */,
+				A50000071B08F59300734C5E /* ResamplerMacExtension.entitlements */,
+			);
+			path = ResamplerMacExtension;
+			sourceTree = "<group>";
+		};
 		9152BF2B1B0958E500D8C6A4 /* Frameworks and Libraries */ = {
 			isa = PBXGroup;
 			children = (
 				927A95A21B1D400C007C1F90 /* AVFoundation.framework */,
 				927A95A01B1D3FFF007C1F90 /* AudioToolbox.framework */,
 				9152BF291B0958E100D8C6A4 /* CoreAudioKit.framework */,
+				A50000081B08F52D00734C5E /* AudioToolbox.framework */,
+				A50000091B08F52D00734C5E /* AVFoundation.framework */,
+				A500000A1B08F59300734C5E /* Foundation.framework */,
 			);
 			name = "Frameworks and Libraries";
 			sourceTree = "<group>";
@@ -290,6 +420,9 @@
 				91236D0E1B08F42B00734C5E /* ResamplerApp */,
 				91236D561B08F52D00734C5E /* ResamplerFramework */,
 				91236D781B08F59300734C5E /* ResamplerAppExtension */,
+				A60000011B08F42B00734C5E /* ResamplerMac */,
+				A60000021B08F59300734C5E /* ResamplerMacExtension */,
+				A50000041B08F42B00734C5E /* PrivacyInfo.xcprivacy */,
 				9152BF2B1B0958E500D8C6A4 /* Frameworks and Libraries */,
 				91D3DA171B023C1E008FFFBB /* Products */,
 			);
@@ -302,6 +435,9 @@
 				91236D0D1B08F42B00734C5E /* ResamplerApp.app */,
 				91236D551B08F52D00734C5E /* ResamplerFramework.framework */,
 				91236D771B08F59300734C5E /* ResamplerAppExtension.appex */,
+				A30000021B08F42B00734C5E /* ResamplerMac.app */,
+				A10000021B08F52D00734C5E /* ResamplerFramework.framework */,
+				A20000021B08F59300734C5E /* ResamplerMacExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -334,6 +470,16 @@
 				081D9F271BF6EEAD00001B03 /* outputs.h in Headers */,
 				080438EE1BC49FD900DD6D3C /* ResamplerAU.h in Headers */,
 				081D9F281BF6EEAD00001B03 /* properties.h in Headers */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		A10000051B08F52D00734C5E /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000051B08F52D00734C5E /* ResamplerAU.h in Headers */,
+				A40000061B08F52D00734C5E /* ResamplerFramework.h in Headers */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,6 +560,64 @@
 			productReference = 91D3DA381B027F31008FFFBB /* AUv3Host.app */;
 			productType = "com.apple.product-type.application";
 		};
+
+		A10000011B08F52D00734C5E /* ResamplerMacFramework */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000091B08F52D00734C5E /* Build configuration list for PBXNativeTarget "ResamplerMacFramework" */;
+			buildPhases = (
+				A10000031B08F52D00734C5E /* Sources */,
+				A10000041B08F52D00734C5E /* Frameworks */,
+				A10000051B08F52D00734C5E /* Headers */,
+				A10000061B08F52D00734C5E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ResamplerMacFramework;
+			productName = ResamplerMacFramework;
+			productReference = A10000021B08F52D00734C5E /* ResamplerFramework.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		A20000011B08F59300734C5E /* ResamplerMacExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A20000061B08F59300734C5E /* Build configuration list for PBXNativeTarget "ResamplerMacExtension" */;
+			buildPhases = (
+				A20000031B08F59300734C5E /* Sources */,
+				A20000041B08F59300734C5E /* Frameworks */,
+				A20000051B08F59300734C5E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A100000C1B08F52D00734C5E /* PBXTargetDependency */,
+			);
+			name = ResamplerMacExtension;
+			productName = ResamplerMacExtension;
+			productReference = A20000021B08F59300734C5E /* ResamplerMacExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A30000011B08F42B00734C5E /* ResamplerMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A30000081B08F42B00734C5E /* Build configuration list for PBXNativeTarget "ResamplerMac" */;
+			buildPhases = (
+				A30000031B08F42B00734C5E /* Sources */,
+				A30000041B08F42B00734C5E /* Frameworks */,
+				A30000051B08F42B00734C5E /* Resources */,
+				A30000061B08F42B00734C5E /* Embed Frameworks */,
+				A30000071B08F42B00734C5E /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A100000D1B08F52D00734C5E /* PBXTargetDependency */,
+				A200000A1B08F59300734C5E /* PBXTargetDependency */,
+			);
+			name = ResamplerMac;
+			productName = ResamplerMac;
+			productReference = A30000021B08F42B00734C5E /* ResamplerMac.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -437,6 +641,15 @@
 					91D3DA371B027F31008FFFBB = {
 						CreatedOnToolsVersion = 7.0;
 					};
+					A10000011B08F52D00734C5E = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					A20000011B08F59300734C5E = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					A30000011B08F42B00734C5E = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = 91D3DA0F1B023C03008FFFBB /* Build configuration list for PBXProject "Resampler" */;
@@ -456,6 +669,9 @@
 				91236D761B08F59300734C5E /* ResamplerAppExtension */,
 				91236D541B08F52D00734C5E /* ResamplerFramework */,
 				91D3DA371B027F31008FFFBB /* AUv3Host */,
+				A30000011B08F42B00734C5E /* ResamplerMac */,
+				A20000011B08F59300734C5E /* ResamplerMacExtension */,
+				A10000011B08F52D00734C5E /* ResamplerMacFramework */,
 			);
 		};
 /* End PBXProject section */
@@ -469,6 +685,7 @@
 				080438FD1BC4A0E000DD6D3C /* LaunchScreen.storyboard in Resources */,
 				080438FC1BC4A0E000DD6D3C /* Assets.xcassets in Resources */,
 				0846B3501BD848CC00E0A540 /* ResamplerUserManual.pdf in Resources */,
+				A40000121B08F42B00734C5E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -500,6 +717,29 @@
 				91802C7F1B0408E600B75FE2 /* Main.storyboard in Resources */,
 				91D3DA451B027F31008FFFBB /* LaunchScreen.storyboard in Resources */,
 				91D3DA421B027F31008FFFBB /* Images.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		A10000061B08F52D00734C5E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000051B08F59300734C5E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000051B08F42B00734C5E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A400000E1B08F42B00734C5E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,6 +792,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		A10000031B08F52D00734C5E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000011B08F52D00734C5E /* dsp.cpp in Sources */,
+				A40000021B08F52D00734C5E /* kiss_fft.c in Sources */,
+				A40000031B08F52D00734C5E /* ResamplerAU.mm in Sources */,
+				A40000041B08F52D00734C5E /* DSPKernel.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000031B08F59300734C5E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A40000091B08F59300734C5E /* ResamplerAUFactory.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A30000031B08F42B00734C5E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A400000D1B08F42B00734C5E /* ResamplerMacApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -569,6 +837,22 @@
 			isa = PBXTargetDependency;
 			target = 91236D541B08F52D00734C5E /* ResamplerFramework */;
 			targetProxy = 9152BF261B0957AC00D8C6A4 /* PBXContainerItemProxy */;
+		};
+
+		A100000C1B08F52D00734C5E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000011B08F52D00734C5E /* ResamplerMacFramework */;
+			targetProxy = A10000071B08F52D00734C5E /* PBXContainerItemProxy */;
+		};
+		A100000D1B08F52D00734C5E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000011B08F52D00734C5E /* ResamplerMacFramework */;
+			targetProxy = A10000081B08F52D00734C5E /* PBXContainerItemProxy */;
+		};
+		A200000A1B08F59300734C5E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A20000011B08F59300734C5E /* ResamplerMacExtension */;
+			targetProxy = A20000091B08F59300734C5E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1148,6 +1432,214 @@
 			};
 			name = Release;
 		};
+
+		A100000A1B08F52D00734C5E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				INFOPLIST_FILE = ResamplerFramework/Info.plist;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.Framework;
+				PRODUCT_NAME = ResamplerFramework;
+				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+
+			};
+			name = Debug;
+		};
+		A100000B1B08F52D00734C5E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				INFOPLIST_FILE = ResamplerFramework/Info.plist;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.Framework;
+				PRODUCT_NAME = ResamplerFramework;
+				SKIP_INSTALL = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+
+			};
+			name = Release;
+		};
+		A20000071B08F59300734C5E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ResamplerMacExtension/ResamplerMacExtension.entitlements;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ResamplerFramework";
+				INFOPLIST_FILE = ResamplerMacExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				OTHER_LDFLAGS = "-Wl,-exported_symbol,_ResamplerAUFactory";
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.AppExtension;
+				PRODUCT_NAME = ResamplerMacExtension;
+				SKIP_INSTALL = YES;
+
+			};
+			name = Debug;
+		};
+		A20000081B08F59300734C5E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = ResamplerMacExtension/ResamplerMacExtension.entitlements;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ResamplerFramework";
+				INFOPLIST_FILE = ResamplerMacExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				OTHER_LDFLAGS = "-Wl,-exported_symbol,_ResamplerAUFactory";
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.AppExtension;
+				PRODUCT_NAME = ResamplerMacExtension;
+				SKIP_INSTALL = YES;
+
+			};
+			name = Release;
+		};
+		A30000091B08F42B00734C5E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				CODE_SIGN_ENTITLEMENTS = ResamplerMac/ResamplerMac.entitlements;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				INFOPLIST_FILE = ResamplerMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac;
+				PRODUCT_NAME = ResamplerMac;
+
+			};
+			name = Debug;
+		};
+		A300000A1B08F42B00734C5E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 6;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
+				MARKETING_VERSION = 1.2.1;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+
+				CODE_SIGN_ENTITLEMENTS = ResamplerMac/ResamplerMac.entitlements;
+				INFOPLIST_FILE = ResamplerMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac;
+				PRODUCT_NAME = ResamplerMac;
+
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1192,6 +1684,34 @@
 			buildConfigurations = (
 				91D3DA531B027F32008FFFBB /* Debug */,
 				91D3DA541B027F32008FFFBB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		A10000091B08F52D00734C5E /* Build configuration list for PBXNativeTarget "ResamplerMacFramework" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A100000A1B08F52D00734C5E /* Debug */,
+				A100000B1B08F52D00734C5E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A20000061B08F59300734C5E /* Build configuration list for PBXNativeTarget "ResamplerMacExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A20000071B08F59300734C5E /* Debug */,
+				A20000081B08F59300734C5E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A30000081B08F42B00734C5E /* Build configuration list for PBXNativeTarget "ResamplerMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A30000091B08F42B00734C5E /* Debug */,
+				A300000A1B08F42B00734C5E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
