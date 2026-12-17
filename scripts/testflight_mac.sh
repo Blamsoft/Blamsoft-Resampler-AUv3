@@ -32,7 +32,7 @@ fail_logs() {
 
 need_assets() {
     cat <<'EOF'
-The App Manager key could not create the Mac app record or signing assets. Create these yourself. Do not set pricing, do not submit for review, and do not revoke existing certificates.
+There is no App Store Connect app record for com.blamsoft.ResamplerMac. This workflow does not create one. Do not set pricing, do not submit for review, and do not revoke existing certificates.
 
 App Store Connect app
   Name: Resampler Bitcrusher Mac

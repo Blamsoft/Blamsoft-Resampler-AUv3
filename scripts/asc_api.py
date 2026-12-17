@@ -276,58 +276,21 @@ def ensure_bundle_id(identifier, name, platform):
 
 
 def mac_prereq():
-    """Create the Mac bundle IDs and app record when the key is allowed to."""
-    specs = [
-        ("com.blamsoft.ResamplerMac", "Resampler Bitcrusher Mac"),
-        ("com.blamsoft.ResamplerMac.AppExtension", "Resampler Bitcrusher Mac Extension"),
-    ]
-    app_bundle = None
-    for identifier, name in specs:
-        status, bid = ensure_bundle_id(identifier, name, "MAC_OS")
-        if status == 403:
-            return 3
-        if bid is None:
-            return 1
-        if identifier == "com.blamsoft.ResamplerMac":
-            app_bundle = bid
-        sys.stderr.write("macOS bundle id ready: %s\n" % identifier)
-
+    """Look up the Mac app record. Never create it."""
     status, raw = request("GET", "/v1/apps?filter[bundleId]=com.blamsoft.ResamplerMac&limit=1")
     if status == 403:
         sys.stderr.write("app lookup forbidden: HTTP 403\n")
         return 3
-    if status == 200:
-        items = json.loads(raw.decode()).get("data") or []
-        if items:
-            sys.stderr.write("Mac app record already exists\n")
-            return 0
-    status, raw = request(
-        "POST",
-        "/v1/apps",
-        {
-            "data": {
-                "type": "apps",
-                "attributes": {
-                    "sku": "resampler-bitcrusher-mac",
-                    "primaryLocale": "en-US",
-                    "name": "Resampler Bitcrusher Mac",
-                },
-                "relationships": {
-                    "bundleId": {"data": {"type": "bundleIds", "id": app_bundle}}
-                },
-            }
-        },
-    )
-    if status == 403:
-        sys.stderr.write("app record create forbidden: HTTP 403\n")
-        return 3
-    if status == 409:
-        sys.stderr.write("Mac app record already exists\n")
-        return 0
-    if status not in (200, 201):
-        sys.stderr.write("app record create failed: HTTP %s\n" % status)
+    if status != 200:
+        sys.stderr.write("app lookup failed: HTTP %s\n" % status)
         return 1
-    sys.stderr.write("created Mac app record\n")
+    items = json.loads(raw.decode()).get("data") or []
+    if not items:
+        sys.stderr.write(
+            "No App Store Connect app record for com.blamsoft.ResamplerMac. Not creating one.\n"
+        )
+        return 2
+    sys.stderr.write("Mac app record already exists\n")
     return 0
 
 

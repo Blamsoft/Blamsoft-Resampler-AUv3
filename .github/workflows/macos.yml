@@ -8,6 +8,12 @@ on:
     tags:
       - "macos-v*"
 
+# One macOS job at a time. Two queued arm64 jobs were dropped before a runner
+# picked either of them up.
+concurrency:
+  group: macos-auv3
+  cancel-in-progress: false
+
 jobs:
   build-auval:
     runs-on: macos-latest
