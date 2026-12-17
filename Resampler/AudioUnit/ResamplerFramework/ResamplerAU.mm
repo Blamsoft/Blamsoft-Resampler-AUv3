@@ -80,7 +80,7 @@
                                                                                 name:@"Routing Mode"
                                                                              address:ResamplerParamRoutingMode
                                                                                  min:0
-                                                                                 max:1
+                                                                                 max:2
                                                                                 unit:kAudioUnitParameterUnit_Indexed
                                                                             unitName:nil
                                                                                flags:0 | kAudioUnitParameterFlag_IsReadable | kAudioUnitParameterFlag_IsWritable
@@ -240,6 +240,11 @@
 
 - (AUAudioUnitBusArray *)outputBusses {
     return _outputBusArray;
+}
+
+- (NSArray<NSNumber *> *)channelCapabilities {
+    // Stereo in, stereo out. The DSP reads a left and a right buffer.
+    return @[@2, @2];
 }
 
 - (BOOL)allocateRenderResourcesAndReturnError:(NSError **)outError {

@@ -300,7 +300,10 @@ private:
     void consume(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset, AURenderEvent const* events, AUEventSampleTime timeBase) {
         updateModeCrossfade();
         float* inL = (float*)inBufferListPtr->mBuffers[0].mData + bufferOffset;
-        float* inR = (float*)inBufferListPtr->mBuffers[1].mData + bufferOffset;
+        float* inR = inL;
+        if (inBufferListPtr->mNumberBuffers > 1 && inBufferListPtr->mBuffers[1].mData != nullptr) {
+            inR = (float*)inBufferListPtr->mBuffers[1].mData + bufferOffset;
+        }
         AURenderEvent const* ev = events;
         double rate_value = batchRate;
         double depth_value = batchDepth;
@@ -412,7 +415,10 @@ private:
             pendInsertZerosFront(insert);
         }
         float* outL = (float*)outBufferListPtr->mBuffers[0].mData + bufferOffset;
-        float* outR = (float*)outBufferListPtr->mBuffers[1].mData + bufferOffset;
+        float* outR = outL;
+        if (outBufferListPtr->mNumberBuffers > 1 && outBufferListPtr->mBuffers[1].mData != nullptr) {
+            outR = (float*)outBufferListPtr->mBuffers[1].mData + bufferOffset;
+        }
         for (AUAudioFrameCount i = 0; i < frameCount; i++) {
             pendPop(outL[i], outR[i]);
         }

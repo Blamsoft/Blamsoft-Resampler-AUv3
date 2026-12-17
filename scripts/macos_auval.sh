@@ -54,7 +54,7 @@ killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true
 sleep 2
 
 set +e
-perl -e 'alarm 240; exec @ARGV' auval -v aufx fltr bLam
+perl -e 'alarm 180; exec @ARGV' auval -v aufx fltr bLam
 status=$?
 set -e
 if [ "$status" -ne 0 ]; then
