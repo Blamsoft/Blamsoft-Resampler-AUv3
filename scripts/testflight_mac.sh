@@ -156,6 +156,11 @@ echo "added AppIcon.icns and re-signed the archive"
 # 90255). Make sure every file and directory in the archived app is readable.
 chmod -R a+rX "$APP"
 
+# The script sets umask 077 to protect the signing files, which also makes the
+# files xcodebuild writes during export readable only by their owner (error
+# 90255). Use a normal umask for the export and upload.
+umask 022
+
 cat >"$WORK/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
