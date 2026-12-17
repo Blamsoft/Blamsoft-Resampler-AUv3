@@ -286,13 +286,60 @@ def mac_prereq():
     return 0
 
 
-def write_mac_profiles(out_dir, cert_id):
+def mac_profile_body(name, bundle_id, cert_id):
+    return {
+        "data": {
+            "type": "profiles",
+            "attributes": {"name": name, "profileType": "MAC_APP_STORE"},
+            "relationships": {
+                "bundleId": {"data": {"type": "bundleIds", "id": bundle_id}},
+                "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
+            },
+        }
+    }
+
+
+def mac_installer_certs():
+    """List Mac Installer Distribution certificates. Never creates or revokes one."""
+    status, raw = request(
+        "GET", "/v1/certificates?filter[certificateType]=MAC_INSTALLER_DISTRIBUTION&limit=10"
+    )
+    if status == 403:
+        sys.stderr.write("installer certificate lookup forbidden: HTTP 403\n")
+        return 3
+    if status != 200:
+        sys.stderr.write("installer certificate lookup failed: HTTP %s\n" % status)
+        return 1
+    items = json.loads(raw.decode()).get("data") or []
+    if not items:
+        sys.stderr.write(
+            "No Mac Installer Distribution certificate on the team. Not creating one.\n"
+        )
+        return 2
+    for item in items:
+        attrs = item.get("attributes") or {}
+        sys.stderr.write(
+            "Mac Installer Distribution certificate %s expires %s\n"
+            % (item.get("id"), attrs.get("expirationDate") or "unknown")
+        )
+        sys.stdout.write(item.get("id", "") + "\n")
+    return 0
+
+
+def refresh_mac_profiles(out_dir):
+    """Create Mac App Store profiles for the app and extension using 3YV6Y99BS6.
+
+    Does not create or revoke certificates.
+    """
+    cert_id = IOS_DISTRIBUTION_CERT_ID
+    if not distribution_cert_ready(cert_id):
+        return 1
     specs = [
-        ("com.blamsoft.ResamplerMac", "Resampler Mac App Store", "app.mobileprovision"),
+        ("com.blamsoft.ResamplerMac", "Resampler Mac App Store", "app.provisionprofile"),
         (
             "com.blamsoft.ResamplerMac.AppExtension",
             "Resampler Mac Extension App Store",
-            "extension.mobileprovision",
+            "extension.provisionprofile",
         ),
     ]
     os.makedirs(out_dir, exist_ok=True)
@@ -303,22 +350,12 @@ def write_mac_profiles(out_dir, cert_id):
             return 3
         if bid is None:
             return 1
-        status, raw = request(
-            "POST",
-            "/v1/profiles",
-            {
-                "data": {
-                    "type": "profiles",
-                    "attributes": {"name": name, "profileType": "MAC_APP_STORE"},
-                    "relationships": {
-                        "bundleId": {"data": {"type": "bundleIds", "id": bid}},
-                        "certificates": {
-                            "data": [{"type": "certificates", "id": cert_id}]
-                        },
-                    },
-                }
-            },
-        )
+        status, raw = request("POST", "/v1/profiles", mac_profile_body(name, bid, cert_id))
+        if status == 409:
+            deleted = delete_profile_named(name)
+            if deleted != 0:
+                return deleted
+            status, raw = request("POST", "/v1/profiles", mac_profile_body(name, bid, cert_id))
         if status == 403:
             sys.stderr.write("profile create forbidden: HTTP 403\n")
             return 3
@@ -327,7 +364,7 @@ def write_mac_profiles(out_dir, cert_id):
             return 1
         content = json.loads(raw.decode())["data"]["attributes"]["profileContent"]
         open(os.path.join(out_dir, filename), "wb").write(base64.b64decode(content))
-        sys.stderr.write("created Mac App Store profile for %s\n" % identifier)
+        sys.stderr.write("created Mac App Store profile for %s using %s\n" % (identifier, cert_id))
     return 0
 
 
@@ -339,10 +376,12 @@ def main(argv):
         return refresh_ios_profiles(argv[2])
     if cmd == "mac-prereq":
         return mac_prereq()
-    if cmd == "write-mac-profiles":
-        return write_mac_profiles(argv[2], argv[3])
+    if cmd == "mac-installer-certs":
+        return mac_installer_certs()
+    if cmd == "refresh-mac-profiles":
+        return refresh_mac_profiles(argv[2])
     sys.stderr.write(
-        "usage: asc_api.py team-id | refresh-ios-profiles DIR | mac-prereq | write-mac-profiles DIR CERT_ID\n"
+        "usage: asc_api.py team-id | refresh-ios-profiles DIR | mac-prereq | mac-installer-certs | refresh-mac-profiles DIR\n"
     )
     return 1
 
