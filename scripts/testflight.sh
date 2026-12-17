@@ -125,6 +125,9 @@ xcodebuild \
     -archivePath "$ARCHIVE" \
     -exportPath "$WORK/export" \
     -exportOptionsPlist "$WORK/ExportOptions.plist" \
+    -authenticationKeyPath "$ASC_KEY_PATH" \
+    -authenticationKeyID "$ASC_KEY_ID" \
+    -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
     >>"$WORK/xcodebuild.log" 2>&1
 export_status=$?
 set -e
