@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = "https://api.appstoreconnect.apple.com"
@@ -152,7 +153,16 @@ def ensure_distribution(out_dir):
         sys.stderr.write("certificate create forbidden: HTTP 403\n")
         return 3
     if status not in (200, 201):
-        sys.stderr.write("certificate create failed: HTTP %s\n" % status)
+        detail = ""
+        try:
+            errors = json.loads(raw.decode()).get("errors") or []
+            detail = "; ".join(
+                (err.get("detail") or err.get("title") or "") for err in errors
+            )[:300]
+        except (ValueError, AttributeError):
+            detail = ""
+        sys.stderr.write("certificate create failed: HTTP %s %s\n" % (status, detail))
+        sys.stderr.write("No certificate was revoked.\n")
         return 1
     created = json.loads(raw.decode())["data"]
     cert_b64 = created["attributes"]["certificateContent"]
@@ -195,8 +205,51 @@ def bundle_resource_id(identifier):
     return 200, items[0]["id"]
 
 
+def profile_body(name, bundle_id, cert_id):
+    return {
+        "data": {
+            "type": "profiles",
+            "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
+            "relationships": {
+                "bundleId": {"data": {"type": "bundleIds", "id": bundle_id}},
+                "certificates": {"data": [{"type": "certificates", "id": cert_id}]},
+            },
+        }
+    }
+
+
+def delete_profile_named(name):
+    """Delete one provisioning profile by name. Does not revoke a certificate."""
+    status, raw = request(
+        "GET", "/v1/profiles?filter[name]=%s&limit=10" % urllib.parse.quote(name)
+    )
+    if status == 403:
+        return 403
+    if status != 200:
+        sys.stderr.write("profile lookup failed for %s: HTTP %s\n" % (name, status))
+        return status
+    removed = 0
+    for item in json.loads(raw.decode()).get("data") or []:
+        if (item.get("attributes") or {}).get("name") != name:
+            continue
+        del_status, _ = request("DELETE", "/v1/profiles/%s" % item["id"])
+        if del_status not in (200, 202, 204):
+            sys.stderr.write("profile delete failed for %s: HTTP %s\n" % (item["id"], del_status))
+            return del_status
+        sys.stderr.write("removed provisioning profile %s (%s). No certificate was revoked.\n" % (item["id"], name))
+        removed += 1
+    if removed == 0:
+        sys.stderr.write("profile name %s was not found to replace\n" % name)
+        return 404
+    return 204
+
+
 def write_profiles(out_dir, cert_id):
-    """Create App Store profiles for the app and the AUv3 extension."""
+    """Create App Store profiles for the app and the AUv3 extension.
+
+    If a profile with the same name already exists, replace that profile so it
+    includes the certificate created for this run. Certificates are not revoked.
+    """
     specs = [
         ("com.blamsoft.Resampler", "Resampler App Store", "app.mobileprovision"),
         (
@@ -213,22 +266,15 @@ def write_profiles(out_dir, cert_id):
             return 3
         if bid is None:
             return 1
-        status, raw = request(
-            "POST",
-            "/v1/profiles",
-            {
-                "data": {
-                    "type": "profiles",
-                    "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
-                    "relationships": {
-                        "bundleId": {"data": {"type": "bundleIds", "id": bid}},
-                        "certificates": {
-                            "data": [{"type": "certificates", "id": cert_id}]
-                        },
-                    },
-                }
-            },
-        )
+        status, raw = request("POST", "/v1/profiles", profile_body(name, bid, cert_id))
+        if status == 409:
+            del_status = delete_profile_named(name)
+            if del_status == 403:
+                sys.stderr.write("profile delete forbidden: HTTP 403\n")
+                return 3
+            if del_status not in (200, 202, 204):
+                return 1
+            status, raw = request("POST", "/v1/profiles", profile_body(name, bid, cert_id))
         if status == 403:
             sys.stderr.write("profile create forbidden: HTTP 403\n")
             return 3
