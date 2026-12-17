@@ -6,7 +6,7 @@ Resampler is Blamsoft's bitcrusher/resampler effect as an Audio Unit v3 extensio
 
 - Audio Unit component (type / subtype / manufacturer, from `Resampler/AudioUnit/ResamplerAppExtension/Info.plist`): `aufx / fltr / bLam`
 - Bundle IDs: `com.blamsoft.*` (see the Xcode project)
-- Marketing version in the Xcode project: `1.2.0`
+- Marketing version in the Xcode project: `1.2.1`
 
 ## License
 

@@ -220,6 +220,7 @@
 	_outputBusArray = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses: @[_outputBus]];
 
 	self.maximumFramesToRender = 512;
+    _kernel.maximumFramesToRender = self.maximumFramesToRender;
 	
 	return self;
 }
@@ -258,6 +259,7 @@
 	
 	_inputBus.allocateRenderResources(self.maximumFramesToRender);
 	
+	_kernel.maximumFramesToRender = self.maximumFramesToRender;
 	_kernel.init(self.outputBus.format.channelCount, self.outputBus.format.sampleRate);
 	_kernel.reset();
 	
@@ -309,6 +311,10 @@
 			 AudioBufferList            *outputData,
 			 const AURenderEvent        *realtimeEventListHead,
 			 AURenderPullInputBlock      pullInputBlock) {
+		if (frameCount > state->maximumFramesToRender) {
+			return kAudioUnitErr_TooManyFramesToProcess;
+		}
+
 		AudioUnitRenderActionFlags pullFlags = 0;
 
 		AUAudioUnitStatus err = input->pullInput(&pullFlags, timestamp, frameCount, 0, pullInputBlock);

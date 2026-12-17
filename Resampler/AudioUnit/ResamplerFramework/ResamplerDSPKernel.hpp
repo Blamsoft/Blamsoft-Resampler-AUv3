@@ -9,12 +9,12 @@
 #ifndef FilterDSPKernel_hpp
 #define FilterDSPKernel_hpp
 
-#import "JukeboxTypes.h"
-#import "properties.h"
-#import "outputs.h"
-#import "dsp.h"
-#import "DSPKernel.hpp"
-#import "ParameterRamper.hpp"
+#include "JukeboxTypes.h"
+#include "properties.h"
+#include "outputs.h"
+#include "dsp.h"
+#include "DSPKernel.hpp"
+#include "ParameterRamper.hpp"
 
 static inline float convertBadValuesToZero(float x) {
 	/*
@@ -94,10 +94,6 @@ public:
         outputs_prev = new outputs_t();
         state = new dsp_t(properties, outputs);
         state_prev = new dsp_t(properties_prev, outputs_prev);
-        outputl = new float[4096];
-        outputl_prev = new float[4096];
-        outputr = new float[4096];
-        outputr_prev = new float[4096];
         cross_fader = 1.0f;
     }
 
@@ -108,10 +104,6 @@ public:
         delete outputs_prev;
         delete state;
         delete state_prev;
-        delete[] outputl;
-        delete[] outputl_prev;
-        delete[] outputr;
-        delete[] outputr_prev;
     }
 	
 	void init(int channelCount, double inSampleRate) {
@@ -122,6 +114,11 @@ public:
 	
 	void reset() {
         state->reset();
+        state_prev->reset();
+        staged = 0;
+        pendRead = 0;
+        pendWrite = 0;
+        pendCount = 0;
 	}
 	
 	void setParameter(AUParameterAddress address, AUValue value) {
@@ -228,7 +225,37 @@ public:
 	}
 	
 	void process(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) override {
-        //printf("%d\n", frameCount);
+        if (!beginRender(frameCount)) {
+            return;
+        }
+        consume(frameCount, bufferOffset, nullptr, 0);
+        emit(frameCount, bufferOffset);
+    }
+
+    void processWithEvents(AudioTimeStamp const* timestamp, AUAudioFrameCount frameCount, AURenderEvent const* events) override {
+        if (!beginRender(frameCount)) {
+            return;
+        }
+        // Parameter events used to split this render into partial process() calls.
+        // Those splits were not multiples of 64, so the kernel read past the input
+        // and fed the fixed-size DSP a torn batch. Events are applied on the sample
+        // they are stamped on, and the DSP still sees whole 64-sample batches.
+        AUEventSampleTime timeBase = timestamp ? (AUEventSampleTime)timestamp->mSampleTime : 0;
+        consume(frameCount, 0, events, timeBase);
+        emit(frameCount, 0);
+    }
+
+private:
+    bool beginRender(AUAudioFrameCount frameCount) {
+        if (frameCount > maximumFramesToRender || frameCount > kOutputCapacity) {
+            exceededMaximumFrames = true;
+            return false;
+        }
+        exceededMaximumFrames = false;
+        return true;
+    }
+
+    void updateModeCrossfade() {
         int downsampler_mode = downsamplerModeValue;
         int quantizer_mode = quantizerModeValue;
         int upsampler_mode = upsamplerModeValue;
@@ -236,7 +263,7 @@ public:
         int downsampler_quality = downsamplerQualityValue;
         int quantizer_algorithm = quantizerAlgorithmValue;
         int upsampler_quality = upsamplerQualityValue;
-        if (downsampler_mode != downsampler_mode_prev || quantizer_mode != quantizer_mode_prev || upsampler_mode != upsampler_mode_prev || routing_mode != routing_mode_prev || downsampler_quality != downsampler_quality_prev || quantizer_algorithm != quantizer_algorithm_prev ||upsampler_quality != upsampler_quality_prev) {
+        if (downsampler_mode != downsampler_mode_prev || quantizer_mode != quantizer_mode_prev || upsampler_mode != upsampler_mode_prev || routing_mode != routing_mode_prev || downsampler_quality != downsampler_quality_prev || quantizer_algorithm != quantizer_algorithm_prev || upsampler_quality != upsampler_quality_prev) {
             cross_fader = 0;
             data_t *properties_swap = properties;
             properties = properties_prev;
@@ -255,84 +282,178 @@ public:
         downsampler_quality_prev = downsampler_quality;
         quantizer_algorithm_prev = quantizer_algorithm;
         upsampler_quality_prev = upsampler_quality;
-        
-        //printf("d-mode: %d, q-mode: %d, u-mode: %d, r-mode: %d, d-quality: %d, q-algo: %d, u-quality: %d, rate: %f, depth: %f, mix: %f\n", downsampler_mode, quantizer_mode, upsampler_mode, routing_mode, downsampler_quality, quantizer_algorithm, upsampler_quality, rate_value, depth_value, mix);
-        
-        // For each sample
-        for (int frameIndex = 0; frameIndex < frameCount; frameIndex += 64) {
+    }
 
-            double rate_value = 0.0;
-            double depth_value = 0.0;
-            double mix = 0.0;
-            for (int i = 0; i < 64; i++) {
-                rate_value = double(rateRamper.getStep());
-                depth_value = double(depthRamper.getStep());
-                mix = double(mixRamper.getStep())/100;
+    void applyEvent(AURenderEvent const* event) {
+        switch (event->head.eventType) {
+            case AURenderEventParameter:
+            case AURenderEventParameterRamp: {
+                AUParameterEvent const& paramEvent = event->parameter;
+                startRamp(paramEvent.parameterAddress, paramEvent.value, paramEvent.rampDurationSampleFrames);
+                break;
             }
-            
-            // properties
-            properties->system_sample_rate = sampleRate;
-            properties->onoffbypass = 1;
-            if (downsampler_mode < 2) {
-                properties->downsample_enable = true;
-                properties->downsample_algorithm = 6*downsampler_mode + downsampler_quality;
-                properties->downsample_rate_with_cv = log10(rate_value/100)/log10(2)/8.7846348455575205777914165223737;
-            }
-            else {
-                properties->downsample_enable = false;
-            }
-            if (quantizer_mode < 2) {
-                properties->quantize_enable = true;
-                properties->quantize_algorithm = 6*quantizer_mode + quantizer_algorithm;
-                properties->quantize_route = routing_mode;
-                properties->quantize_depth_with_cv = log10(depth_value/2.5)/log10(2)/2.6780719051126376521296805705106;
-            }
-            else {
-                properties->quantize_enable = false;
-            }
-            properties->upsample_algorithm = 6*upsampler_mode + upsampler_quality;
-            properties->dry_wet_with_cv = mix;
-            
-            // connections
-            properties->audio_in_left_connected = true;
-            properties->audio_in_right_connected = true;
-            properties->audio_out_left_connected = true;
-            properties->audio_out_right_connected = true;
-            
-            TJBox_AudioSample *input_buffers[2];
-            input_buffers[0] = (float*)inBufferListPtr->mBuffers[0].mData  + bufferOffset + frameIndex;
-            input_buffers[1] = (float*)inBufferListPtr->mBuffers[1].mData  + bufferOffset + frameIndex;
-            
-            TJBox_AudioSample *output_buffers[2];
-            output_buffers[0] = outputl + frameIndex;
-            output_buffers[1] = outputr + frameIndex;
-            
-            state->process(input_buffers, output_buffers, 64);
-            
-            if (cross_fader < 1.0f) {
-                output_buffers[0] = outputl_prev + frameIndex;
-                output_buffers[1] = outputr_prev + frameIndex;
-                
-                state_prev->process(input_buffers, output_buffers, 64);
-            }
-        }
-        
-        TJBox_AudioSample *output_buffers[2];
-        output_buffers[0] = (float*)outBufferListPtr->mBuffers[0].mData  + bufferOffset;
-        output_buffers[1] = (float*)outBufferListPtr->mBuffers[1].mData  + bufferOffset;
-        for (int i = 0; i < frameCount; i++) {
-            if (cross_fader < 1.0f) {
-                output_buffers[0][i] = (1 - cross_fader)*outputl_prev[i] + cross_fader*outputl[i];
-                output_buffers[1][i] = (1 - cross_fader)*outputr_prev[i] + cross_fader*outputr[i];
-                cross_fader += 1.0f/(sampleRate*0.1f); // 0.1 seconds
-            }
-            else {
-                output_buffers[0][i] = outputl[i];
-                output_buffers[1][i] = outputr[i];
-            }
+            default:
+                break;
         }
     }
-	
+
+    void consume(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset, AURenderEvent const* events, AUEventSampleTime timeBase) {
+        updateModeCrossfade();
+        float* inL = (float*)inBufferListPtr->mBuffers[0].mData + bufferOffset;
+        float* inR = (float*)inBufferListPtr->mBuffers[1].mData + bufferOffset;
+        AURenderEvent const* ev = events;
+        double rate_value = batchRate;
+        double depth_value = batchDepth;
+        double mix = batchMix;
+        for (AUAudioFrameCount i = 0; i < frameCount; i++) {
+            AUEventSampleTime sampleTime = timeBase + (AUEventSampleTime)i;
+            while (ev && ev->head.eventSampleTime <= sampleTime) {
+                applyEvent(ev);
+                ev = ev->head.next;
+            }
+            // Only the 64 samples that belong to this batch are read.
+            stageL[staged] = inL[i];
+            stageR[staged] = inR[i];
+            rate_value = double(rateRamper.getStep());
+            depth_value = double(depthRamper.getStep());
+            mix = double(mixRamper.getStep()) / 100;
+            staged++;
+            if (staged == kBatch) {
+                updateModeCrossfade();
+                commitBatch(rate_value, depth_value, mix);
+                staged = 0;
+            }
+        }
+        batchRate = rate_value;
+        batchDepth = depth_value;
+        batchMix = mix;
+    }
+
+    void commitBatch(double rate_value, double depth_value, double mix) {
+        int downsampler_mode = downsamplerModeValue;
+        int quantizer_mode = quantizerModeValue;
+        int upsampler_mode = upsamplerModeValue;
+        int routing_mode = routingModeValue;
+        int downsampler_quality = downsamplerQualityValue;
+        int quantizer_algorithm = quantizerAlgorithmValue;
+        int upsampler_quality = upsamplerQualityValue;
+
+        properties->system_sample_rate = sampleRate;
+        properties->onoffbypass = 1;
+        if (downsampler_mode < 2) {
+            properties->downsample_enable = true;
+            properties->downsample_algorithm = 6 * downsampler_mode + downsampler_quality;
+            properties->downsample_rate_with_cv = log10(rate_value / 100) / log10(2) / 8.7846348455575205777914165223737;
+        }
+        else {
+            properties->downsample_enable = false;
+        }
+        if (quantizer_mode < 2) {
+            properties->quantize_enable = true;
+            properties->quantize_algorithm = 6 * quantizer_mode + quantizer_algorithm;
+            properties->quantize_route = routing_mode;
+            properties->quantize_depth_with_cv = log10(depth_value / 2.5) / log10(2) / 2.6780719051126376521296805705106;
+        }
+        else {
+            properties->quantize_enable = false;
+        }
+        properties->upsample_algorithm = 6 * upsampler_mode + upsampler_quality;
+        properties->dry_wet_with_cv = mix;
+
+        properties->audio_in_left_connected = true;
+        properties->audio_in_right_connected = true;
+        properties->audio_out_left_connected = true;
+        properties->audio_out_right_connected = true;
+
+        TJBox_AudioSample *input_buffers[2];
+        input_buffers[0] = stageL;
+        input_buffers[1] = stageR;
+
+        TJBox_AudioSample *output_buffers[2];
+        output_buffers[0] = batchOutL;
+        output_buffers[1] = batchOutR;
+        state->process(input_buffers, output_buffers, kBatch);
+
+        bool fade = cross_fader < 1.0f;
+        if (fade) {
+            output_buffers[0] = batchOutPrevL;
+            output_buffers[1] = batchOutPrevR;
+            state_prev->process(input_buffers, output_buffers, kBatch);
+        }
+
+        for (int i = 0; i < kBatch; i++) {
+            float l;
+            float r;
+            if (cross_fader < 1.0f) {
+                l = (1 - cross_fader) * batchOutPrevL[i] + cross_fader * batchOutL[i];
+                r = (1 - cross_fader) * batchOutPrevR[i] + cross_fader * batchOutR[i];
+                cross_fader += 1.0f / (sampleRate * 0.1f); // 0.1 seconds
+            }
+            else {
+                l = batchOutL[i];
+                r = batchOutR[i];
+            }
+            pendPush(l, r);
+        }
+    }
+
+    void emit(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) {
+        if (pendCount < (int)frameCount) {
+            // Not enough committed 64-sample outputs to fill this render.
+            // A 63-sample cushion (one batch minus one) makes every later
+            // block size able to pop what it needs. The cushion is silence at
+            // the front of the stream; aligned renders never take this branch
+            // and stay sample-identical to 1.2.0.
+            int insert = (int)frameCount + (kBatch - 1 - staged) - pendCount;
+            int deficit = (int)frameCount - pendCount;
+            if (insert < deficit) {
+                insert = deficit;
+            }
+            pendInsertZerosFront(insert);
+        }
+        float* outL = (float*)outBufferListPtr->mBuffers[0].mData + bufferOffset;
+        float* outR = (float*)outBufferListPtr->mBuffers[1].mData + bufferOffset;
+        for (AUAudioFrameCount i = 0; i < frameCount; i++) {
+            pendPop(outL[i], outR[i]);
+        }
+    }
+
+    void pendPush(float l, float r) {
+        pendL[pendWrite] = l;
+        pendR[pendWrite] = r;
+        pendWrite++;
+        if (pendWrite >= kPendCap) {
+            pendWrite = 0;
+        }
+        pendCount++;
+    }
+
+    void pendPop(float& l, float& r) {
+        l = pendL[pendRead];
+        r = pendR[pendRead];
+        pendRead++;
+        if (pendRead >= kPendCap) {
+            pendRead = 0;
+        }
+        pendCount--;
+    }
+
+    void pendInsertZerosFront(int n) {
+        pendRead -= n;
+        if (pendRead < 0) {
+            pendRead += kPendCap;
+        }
+        for (int i = 0; i < n; i++) {
+            int idx = pendRead + i;
+            if (idx >= kPendCap) {
+                idx -= kPendCap;
+            }
+            pendL[idx] = 0.f;
+            pendR[idx] = 0.f;
+        }
+        pendCount += n;
+    }
+
     // MARK: Member Variables
 
 private:
@@ -343,19 +464,36 @@ private:
 	dsp_t *state;
     dsp_t *state_prev;
     
-    float *outputl;
-    float *outputl_prev;
-    float *outputr;
-    float *outputr_prev;
-    
     float cross_fader;
-    int downsampler_mode_prev;
-    int quantizer_mode_prev;
-    int upsampler_mode_prev;
-    int routing_mode_prev;
-    int downsampler_quality_prev;
-    int quantizer_algorithm_prev;
-    int upsampler_quality_prev;
+    // Zero, not leftover stack garbage. The first render crossfades only when a
+    // mode actually differs from these defaults.
+    int downsampler_mode_prev = 0;
+    int quantizer_mode_prev = 0;
+    int upsampler_mode_prev = 0;
+    int routing_mode_prev = 0;
+    int downsampler_quality_prev = 0;
+    int quantizer_algorithm_prev = 0;
+    int upsampler_quality_prev = 0;
+
+    static const int kBatch = 64;
+    static const int kOutputCapacity = 4096;
+    static const int kPendCap = 8192;
+    float stageL[kBatch] = {};
+    float stageR[kBatch] = {};
+    int staged = 0;
+    float batchOutL[kBatch];
+    float batchOutR[kBatch];
+    float batchOutPrevL[kBatch];
+    float batchOutPrevR[kBatch];
+    float pendL[kPendCap];
+    float pendR[kPendCap];
+    int pendRead = 0;
+    int pendWrite = 0;
+    int pendCount = 0;
+    double batchRate = 0;
+    double batchDepth = 0;
+    double batchMix = 0;
+    bool exceededMaximumFrames = false;
 	
 	float sampleRate = 44100.0;
 	float nyquist = 0.5 * sampleRate;
@@ -367,6 +505,7 @@ private:
 public:
 
 	// Parameters.
+    AUAudioFrameCount maximumFramesToRender = 512;
     int downsamplerModeValue = 0;
     int quantizerModeValue = 0;
     int upsamplerModeValue = 0;
@@ -377,6 +516,23 @@ public:
     ParameterRamper rateRamper = 0.0;
     ParameterRamper depthRamper = 0.0;
     ParameterRamper mixRamper = 0.0;
+
+#ifdef KERNEL_TEST
+    int testQueued() const { return pendCount; }
+    int testStaged() const { return staged; }
+    bool testExceeded() const { return exceededMaximumFrames; }
+    int testRoutingPrev() const { return routing_mode_prev; }
+    void testCopyQueued(float* l, float* r) const {
+        int idx = pendRead;
+        for (int i = 0; i < pendCount; i++) {
+            l[i] = pendL[idx];
+            r[i] = pendR[idx];
+            if (++idx >= kPendCap) {
+                idx = 0;
+            }
+        }
+    }
+#endif
 };
 
 #endif /* FilterDSPKernel_hpp */

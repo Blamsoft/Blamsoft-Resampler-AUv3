@@ -11,7 +11,7 @@
 
 // N.B. This is C++.
 
-#import <AudioToolbox/AudioToolbox.h>
+#include <AudioToolbox/AudioToolbox.h>
 
 class ParameterRamper {
 	float clampLow, clampHigh;
