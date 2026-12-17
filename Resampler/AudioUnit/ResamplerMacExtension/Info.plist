@@ -31,8 +31,6 @@
 				<dict>
 					<key>description</key>
 					<string>Resampler</string>
-					<key>factoryFunction</key>
-					<string>ResamplerAUFactory</string>
 					<key>manufacturer</key>
 					<string>bLam</string>
 					<key>name</key>

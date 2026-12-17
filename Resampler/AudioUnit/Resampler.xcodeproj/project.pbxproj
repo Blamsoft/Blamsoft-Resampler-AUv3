@@ -66,6 +66,7 @@
 		A400000A1B08F59300734C5E /* ResamplerFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000021B08F52D00734C5E /* ResamplerFramework.framework */; };
 		A400000B1B08F59300734C5E /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A50000081B08F52D00734C5E /* AudioToolbox.framework */; };
 		A400000C1B08F59300734C5E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A500000A1B08F59300734C5E /* Foundation.framework */; };
+		A40000131B08F59300734C5E /* CoreAudioKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A500000B1B08F59300734C5E /* CoreAudioKit.framework */; };
 		A400000D1B08F42B00734C5E /* ResamplerMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000011B08F42B00734C5E /* ResamplerMacApp.swift */; };
 		A400000E1B08F42B00734C5E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A50000041B08F42B00734C5E /* PrivacyInfo.xcprivacy */; };
 		A400000F1B08F42B00734C5E /* ResamplerFramework.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000021B08F52D00734C5E /* ResamplerFramework.framework */; };
@@ -238,6 +239,7 @@
 		A50000081B08F52D00734C5E /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 		A50000091B08F52D00734C5E /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		A500000A1B08F59300734C5E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		A500000B1B08F59300734C5E /* CoreAudioKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudioKit.framework; path = System/Library/Frameworks/CoreAudioKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -290,6 +292,7 @@
 				A400000A1B08F59300734C5E /* ResamplerFramework.framework in Frameworks */,
 				A400000B1B08F59300734C5E /* AudioToolbox.framework in Frameworks */,
 				A400000C1B08F59300734C5E /* Foundation.framework in Frameworks */,
+				A40000131B08F59300734C5E /* CoreAudioKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +410,7 @@
 				A50000081B08F52D00734C5E /* AudioToolbox.framework */,
 				A50000091B08F52D00734C5E /* AVFoundation.framework */,
 				A500000A1B08F59300734C5E /* Foundation.framework */,
+				A500000B1B08F59300734C5E /* CoreAudioKit.framework */,
 			);
 			name = "Frameworks and Libraries";
 			sourceTree = "<group>";
@@ -1539,7 +1543,6 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/ResamplerFramework";
 				INFOPLIST_FILE = ResamplerMacExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
-				OTHER_LDFLAGS = "-Wl,-exported_symbol,_ResamplerAUFactory";
 				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.AppExtension;
 				PRODUCT_NAME = ResamplerMacExtension;
 				SKIP_INSTALL = YES;
@@ -1572,7 +1575,6 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/ResamplerFramework";
 				INFOPLIST_FILE = ResamplerMacExtension/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
-				OTHER_LDFLAGS = "-Wl,-exported_symbol,_ResamplerAUFactory";
 				PRODUCT_BUNDLE_IDENTIFIER = com.blamsoft.ResamplerMac.AppExtension;
 				PRODUCT_NAME = ResamplerMacExtension;
 				SKIP_INSTALL = YES;

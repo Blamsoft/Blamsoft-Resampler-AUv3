@@ -32,15 +32,22 @@ echo "Built $APP"
 STAGE="${RUNNER_TEMP:-/tmp}/ResamplerMac.app"
 rm -rf "$STAGE"
 cp -R "$APP" "$STAGE"
-# Sign inside out so the extension keeps its ad-hoc signature.
 EXT="$STAGE/Contents/PlugIns/ResamplerMacExtension.appex"
 if [ ! -d "$EXT" ]; then
     echo "Audio Unit extension was not embedded"
     find "$STAGE" -maxdepth 4 -type d -print
     exit 1
 fi
-codesign --force --sign - "$EXT"
-codesign --force --sign - "$STAGE"
+# Re-sign inside out and keep the sandbox entitlements. A bare ad-hoc
+# signature drops them, and auval then cannot open the extension (-50).
+codesign --force --sign - \
+    "$STAGE/Contents/Frameworks/ResamplerFramework.framework"
+codesign --force --sign - \
+    --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMacExtension/ResamplerMacExtension.entitlements" \
+    "$EXT"
+codesign --force --sign - \
+    --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMac/ResamplerMac.entitlements" \
+    "$STAGE"
 
 pluginkit -a -v "$EXT" || true
 killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true

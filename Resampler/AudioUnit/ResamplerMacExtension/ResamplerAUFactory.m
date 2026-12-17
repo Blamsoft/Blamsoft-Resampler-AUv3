@@ -1,17 +1,15 @@
-#import <Foundation/Foundation.h>
-#import <AudioToolbox/AudioToolbox.h>
+#import <CoreAudioKit/CoreAudioKit.h>
 #import "ResamplerAU.h"
 
-// NSExtensionPrincipalClass. The Audio Unit itself is created by ResamplerAUFactory.
-@interface ResamplerMacExtensionPrincipal : NSObject
+// The extension's principal class. The system asks it for the audio unit.
+// The DSP class is the shared AUv3Resampler.
+@interface ResamplerMacExtensionPrincipal : AUViewController <AUAudioUnitFactory>
 @end
 
 @implementation ResamplerMacExtensionPrincipal
-@end
 
-// Looked up by name from the extension's AudioComponents dictionary.
-// The DSP class lives in the shared framework; this is only the registration entry.
-__attribute__((visibility("default"), used, ns_returns_retained))
-AUAudioUnit *ResamplerAUFactory(const AudioComponentDescription *desc) {
-    return [[AUv3Resampler alloc] initWithComponentDescription:*desc error:nil];
+- (AUAudioUnit *)createAudioUnitWithComponentDescription:(AudioComponentDescription)desc error:(NSError **)error {
+    return [[AUv3Resampler alloc] initWithComponentDescription:desc error:error];
 }
+
+@end
