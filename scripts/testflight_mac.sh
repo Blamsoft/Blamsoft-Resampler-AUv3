@@ -129,6 +129,33 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShor
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$ARCHIVE/Info.plist")"
 echo "archived ResamplerMac $VERSION ($BUILD)"
 
+# App Store Connect rejects a Mac app without an ICNS icon that includes
+# 512pt@2x (error 90236). The Mac target has no asset catalog, so add the icon
+# built from the existing 1024x1024 App Store icon and sign the archive again.
+APP="$ARCHIVE/Products/Applications/ResamplerMac.app"
+mkdir -p "$APP/Contents/Resources"
+cp "$ROOT/Resampler/AudioUnit/ResamplerMac/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+/usr/libexec/PlistBuddy -c 'Delete :CFBundleIconFile' "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
+/usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon' "$APP/Contents/Info.plist"
+DIST_ID="$(security find-identity -v -p codesigning "$KC" | sed -n 's/.*) \([0-9A-F]*\) "Apple Distribution:.*/\1/p' | head -n 1)"
+if [ -z "$DIST_ID" ]; then
+    echo "Apple Distribution identity not found for re-signing"
+    exit 1
+fi
+APPEX="$APP/Contents/PlugIns/ResamplerMacExtension.appex"
+FW="$APP/Contents/Frameworks/ResamplerMac.framework"
+if [ -d "$FW" ]; then
+    codesign --force --timestamp --sign "$DIST_ID" "$FW"
+fi
+codesign --force --timestamp --options runtime --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMacExtension/ResamplerMacExtension.entitlements" --sign "$DIST_ID" "$APPEX"
+codesign --force --timestamp --options runtime --entitlements "$ROOT/Resampler/AudioUnit/ResamplerMac/ResamplerMac.entitlements" --sign "$DIST_ID" "$APP"
+codesign --verify --deep --strict "$APP"
+echo "added AppIcon.icns and re-signed the archive"
+
+# App Store Connect rejects packages holding files only root can read (error
+# 90255). Make sure every file and directory in the archived app is readable.
+chmod -R a+rX "$APP"
+
 cat >"$WORK/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
