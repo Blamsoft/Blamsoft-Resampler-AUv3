@@ -100,93 +100,12 @@ def team_id():
     return 0
 
 
-def list_distribution_certs():
-    status, raw = request("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=10")
-    if status != 200:
-        return status, []
-    data = json.loads(raw.decode())
-    return status, data.get("data") or []
+# Apple Distribution certificate whose private key is in IOS_DIST_P12_BASE64.
+# Do not create, replace, or revoke certificates. Do not use J223UHC78P.
+IOS_DISTRIBUTION_CERT_ID = "3YV6Y99BS6"
 
-
-def ensure_distribution(out_dir):
-    """Create an Apple Distribution certificate this run can sign with.
-
-    Writes cert.cer, dist.p12, and p12-password into out_dir. Does not revoke
-    anything. A certificate left from an earlier run is not reusable here,
-    because its private key never left that runner. Exits 3 on HTTP 403.
-    """
-    status, certs = list_distribution_certs()
-    if status == 403:
-        sys.stderr.write("certificate list forbidden: HTTP 403\n")
-        return 3
-    if status != 200:
-        sys.stderr.write("certificate list failed: HTTP %s\n" % status)
-        return 1
-    if certs:
-        sys.stderr.write(
-            "Apple Distribution certificates already on the team: %s\n"
-            % ", ".join(item.get("id", "") for item in certs)
-        )
-
-    os.makedirs(out_dir, exist_ok=True)
-    key_path = os.path.join(out_dir, "dist.key")
-    csr_path = os.path.join(out_dir, "dist.csr")
-    subprocess.check_call(
-        ["openssl", "req", "-new", "-newkey", "rsa:2048", "-nodes",
-         "-keyout", key_path, "-out", csr_path,
-         "-subj", "/CN=Blamsoft Resampler Distribution"],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    csr = open(csr_path, "r").read()
-    status, raw = request(
-        "POST",
-        "/v1/certificates",
-        {
-            "data": {
-                "type": "certificates",
-                "attributes": {"certificateType": "DISTRIBUTION", "csrContent": csr},
-            }
-        },
-    )
-    if status == 403:
-        sys.stderr.write("certificate create forbidden: HTTP 403\n")
-        return 3
-    if status not in (200, 201):
-        detail = ""
-        try:
-            errors = json.loads(raw.decode()).get("errors") or []
-            detail = "; ".join(
-                (err.get("detail") or err.get("title") or "") for err in errors
-            )[:300]
-        except (ValueError, AttributeError):
-            detail = ""
-        sys.stderr.write("certificate create failed: HTTP %s %s\n" % (status, detail))
-        sys.stderr.write("No certificate was revoked.\n")
-        return 1
-    created = json.loads(raw.decode())["data"]
-    cert_b64 = created["attributes"]["certificateContent"]
-    cer_path = os.path.join(out_dir, "dist.cer")
-    open(cer_path, "wb").write(base64.b64decode(cert_b64))
-    pem_path = os.path.join(out_dir, "dist.pem")
-    subprocess.check_call(
-        ["openssl", "x509", "-inform", "DER", "-in", cer_path, "-out", pem_path],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    password = base64.urlsafe_b64encode(os.urandom(18)).decode()
-    p12_path = os.path.join(out_dir, "dist.p12")
-    # -legacy so macOS `security import` can read the PKCS#12 MAC.
-    subprocess.check_call(
-        ["openssl", "pkcs12", "-export", "-legacy", "-inkey", key_path, "-in", pem_path,
-         "-out", p12_path, "-passout", "pass:" + password],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    open(os.path.join(out_dir, "p12-password"), "w").write(password)
-    open(os.path.join(out_dir, "certificate-id"), "w").write(created["id"])
-    sys.stdout.write(created["id"] + "\n")
-    return 0
+# App Store profiles that were tied to J223UHC78P. Replaced, not the certificate.
+STALE_IOS_PROFILE_IDS = ("3RSPYBPHR9", "57Z27ZLY2K")
 
 
 def bundle_resource_id(identifier):
@@ -218,8 +137,26 @@ def profile_body(name, bundle_id, cert_id):
     }
 
 
+def delete_profile_id(profile_id):
+    """Delete one provisioning profile. Does not revoke a certificate."""
+    status, _ = request("DELETE", "/v1/profiles/%s" % profile_id)
+    if status in (200, 202, 204):
+        sys.stderr.write(
+            "removed provisioning profile %s. No certificate was revoked.\n" % profile_id
+        )
+        return 0
+    if status == 404:
+        sys.stderr.write("provisioning profile %s was already gone\n" % profile_id)
+        return 0
+    if status == 403:
+        sys.stderr.write("profile delete forbidden: HTTP 403\n")
+        return 3
+    sys.stderr.write("profile delete failed for %s: HTTP %s\n" % (profile_id, status))
+    return 1
+
+
 def delete_profile_named(name):
-    """Delete one provisioning profile by name. Does not revoke a certificate."""
+    """Delete provisioning profiles with this exact name. Does not revoke a certificate."""
     status, raw = request(
         "GET", "/v1/profiles?filter[name]=%s&limit=10" % urllib.parse.quote(name)
     )
@@ -228,28 +165,38 @@ def delete_profile_named(name):
     if status != 200:
         sys.stderr.write("profile lookup failed for %s: HTTP %s\n" % (name, status))
         return status
-    removed = 0
     for item in json.loads(raw.decode()).get("data") or []:
         if (item.get("attributes") or {}).get("name") != name:
             continue
-        del_status, _ = request("DELETE", "/v1/profiles/%s" % item["id"])
-        if del_status not in (200, 202, 204):
-            sys.stderr.write("profile delete failed for %s: HTTP %s\n" % (item["id"], del_status))
-            return del_status
-        sys.stderr.write("removed provisioning profile %s (%s). No certificate was revoked.\n" % (item["id"], name))
-        removed += 1
-    if removed == 0:
-        sys.stderr.write("profile name %s was not found to replace\n" % name)
-        return 404
-    return 204
+        deleted = delete_profile_id(item["id"])
+        if deleted != 0:
+            return deleted
+    return 0
 
 
-def write_profiles(out_dir, cert_id):
-    """Create App Store profiles for the app and the AUv3 extension.
+def distribution_cert_ready(cert_id):
+    """Confirm the signing certificate exists. Does not create or revoke one."""
+    status, raw = request("GET", "/v1/certificates/%s" % cert_id)
+    if status != 200:
+        sys.stderr.write("certificate %s lookup failed: HTTP %s\n" % (cert_id, status))
+        return False
+    attrs = (json.loads(raw.decode()).get("data") or {}).get("attributes") or {}
+    if attrs.get("certificateType") != "DISTRIBUTION":
+        sys.stderr.write("certificate %s is not an Apple Distribution certificate\n" % cert_id)
+        return False
+    sys.stderr.write("using Apple Distribution certificate %s\n" % cert_id)
+    return True
 
-    If a profile with the same name already exists, replace that profile so it
-    includes the certificate created for this run. Certificates are not revoked.
+
+def refresh_ios_profiles(out_dir):
+    """Replace the iOS App Store profiles so they include 3YV6Y99BS6.
+
+    Deletes 3RSPYBPHR9 and 57Z27ZLY2K, which were tied to J223UHC78P, then
+    creates profiles of the same names. Does not create or revoke certificates.
     """
+    cert_id = IOS_DISTRIBUTION_CERT_ID
+    if not distribution_cert_ready(cert_id):
+        return 1
     specs = [
         ("com.blamsoft.Resampler", "Resampler App Store", "app.mobileprovision"),
         (
@@ -258,8 +205,15 @@ def write_profiles(out_dir, cert_id):
             "extension.mobileprovision",
         ),
     ]
+    for profile_id in STALE_IOS_PROFILE_IDS:
+        deleted = delete_profile_id(profile_id)
+        if deleted != 0:
+            return deleted
     os.makedirs(out_dir, exist_ok=True)
     for identifier, name, filename in specs:
+        deleted = delete_profile_named(name)
+        if deleted != 0:
+            return deleted
         status, bid = bundle_resource_id(identifier)
         if status == 403:
             sys.stderr.write("profile create forbidden: HTTP 403\n")
@@ -267,14 +221,6 @@ def write_profiles(out_dir, cert_id):
         if bid is None:
             return 1
         status, raw = request("POST", "/v1/profiles", profile_body(name, bid, cert_id))
-        if status == 409:
-            del_status = delete_profile_named(name)
-            if del_status == 403:
-                sys.stderr.write("profile delete forbidden: HTTP 403\n")
-                return 3
-            if del_status not in (200, 202, 204):
-                return 1
-            status, raw = request("POST", "/v1/profiles", profile_body(name, bid, cert_id))
         if status == 403:
             sys.stderr.write("profile create forbidden: HTTP 403\n")
             return 3
@@ -283,7 +229,7 @@ def write_profiles(out_dir, cert_id):
             return 1
         content = json.loads(raw.decode())["data"]["attributes"]["profileContent"]
         open(os.path.join(out_dir, filename), "wb").write(base64.b64decode(content))
-        sys.stderr.write("created App Store profile for %s\n" % identifier)
+        sys.stderr.write("created App Store profile for %s using %s\n" % (identifier, cert_id))
     return 0
 
 
@@ -389,16 +335,14 @@ def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     if cmd == "team-id":
         return team_id()
-    if cmd == "ensure-distribution":
-        return ensure_distribution(argv[2])
-    if cmd == "write-profiles":
-        return write_profiles(argv[2], argv[3])
+    if cmd == "refresh-ios-profiles":
+        return refresh_ios_profiles(argv[2])
     if cmd == "mac-prereq":
         return mac_prereq()
     if cmd == "write-mac-profiles":
         return write_mac_profiles(argv[2], argv[3])
     sys.stderr.write(
-        "usage: asc_api.py team-id | ensure-distribution DIR | write-profiles DIR CERT_ID | mac-prereq | write-mac-profiles DIR CERT_ID\n"
+        "usage: asc_api.py team-id | refresh-ios-profiles DIR | mac-prereq | write-mac-profiles DIR CERT_ID\n"
     )
     return 1
 

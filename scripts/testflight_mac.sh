@@ -94,7 +94,6 @@ archive_and_upload() {
         -configuration Release \
         -destination "generic/platform=macOS" \
         -archivePath "$archive" \
-        -allowProvisioningUpdates \
         -authenticationKeyPath "$ASC_KEY_PATH" \
         -authenticationKeyID "$ASC_KEY_ID" \
         -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
@@ -169,7 +168,6 @@ EOF
         -archivePath "$archive" \
         -exportPath "$WORK/export" \
         -exportOptionsPlist "$plist" \
-        -allowProvisioningUpdates \
         -authenticationKeyPath "$ASC_KEY_PATH" \
         -authenticationKeyID "$ASC_KEY_ID" \
         -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
@@ -213,29 +211,6 @@ if archive_and_upload automatic; then
     exit 0
 fi
 
-echo "Automatic signing did not upload. Trying an Apple Distribution certificate and Mac App Store profiles."
-SIGN_DIR="$WORK/signing"
-set +e
-python3 "$ROOT/scripts/asc_api.py" ensure-distribution "$SIGN_DIR"
-ensure_status=$?
-set -e
-if [ "$ensure_status" -ne 0 ]; then
-    need_assets
-    exit 1
-fi
-CERT_ID="$(cat "$SIGN_DIR/certificate-id")"
-set +e
-python3 "$ROOT/scripts/asc_api.py" write-mac-profiles "$SIGN_DIR" "$CERT_ID"
-profile_status=$?
-set -e
-if [ "$profile_status" -ne 0 ]; then
-    need_assets
-    exit 1
-fi
-install_manual_signing "$SIGN_DIR"
-if archive_and_upload manual; then
-    echo "Mac TestFlight upload succeeded with the certificate created for this run"
-    exit 0
-fi
+echo "Automatic signing did not upload. This workflow does not create or revoke certificates."
 need_assets
 exit 1
