@@ -13,4 +13,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: Properties
     
 	var window: UIWindow?
+
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+    }
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard scene is UIWindowScene else { return }
+        (UIApplication.shared.delegate as? AppDelegate)?.window = window
+    }
+
+    func sceneDidDisconnect(_ scene: UIScene) {
+        let appDelegate = UIApplication.shared.delegate as? AppDelegate
+        if appDelegate?.window === window {
+            appDelegate?.window = nil
+        }
+    }
 }

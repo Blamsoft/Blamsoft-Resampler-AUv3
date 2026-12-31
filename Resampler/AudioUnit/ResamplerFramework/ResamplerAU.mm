@@ -225,13 +225,77 @@
 	return self;
 }
 
-#pragma mark - AUAudioUnit Overrides
+static NSString * const kResamplerParametersKey = @"resampler.parameters";
 
-- (void)setFullState:(NSDictionary<NSString *,id> *)fullState {
-    [super setFullState:fullState];
+// Parameter-tree restore reads values through implementorValueProvider, which
+// returns the kernel. On a fresh load the kernel still has the factory
+// defaults, so writing those values back erases the document the host just
+// restored. Snapshots below are the kernel goals captured at save time, and
+// restore writes them with setValue: (the observer updates the kernel) instead
+// of reading param.value.
+- (NSDictionary<NSString *, NSNumber *> *)resampler_parameterSnapshot {
+    NSMutableDictionary<NSString *, NSNumber *> *snapshot = [NSMutableDictionary dictionary];
+    for (AUParameter *param in _parameterTree.allParameters) {
+        snapshot[param.identifier] = @(_kernel.getParameter(param.address));
+    }
+    return snapshot;
+}
+
+- (void)resampler_applySnapshot:(NSDictionary *)snapshot {
+    for (AUParameter *param in _parameterTree.allParameters) {
+        id value = snapshot[param.identifier];
+        if ([value isKindOfClass:[NSNumber class]]) {
+            [param setValue:[(NSNumber *)value floatValue]];
+        }
+    }
+}
+
+- (void)resampler_syncKernelFromStoredValues {
+    AUImplementorValueProvider provider = _parameterTree.implementorValueProvider;
+    _parameterTree.implementorValueProvider = nil;
     for (AUParameter *param in _parameterTree.allParameters) {
         [param setValue:param.value];
     }
+    _parameterTree.implementorValueProvider = provider;
+}
+
+- (NSDictionary<NSString *, id> *)resampler_annotatedState:(NSDictionary<NSString *, id> *)state {
+    NSMutableDictionary<NSString *, id> *annotated = state ? [state mutableCopy] : [NSMutableDictionary dictionary];
+    annotated[kResamplerParametersKey] = [self resampler_parameterSnapshot];
+    return annotated;
+}
+
+- (void)resampler_restoreState:(NSDictionary<NSString *, id> *)fullState document:(BOOL)document {
+    if (document) {
+        [super setFullStateForDocument:fullState];
+    } else {
+        [super setFullState:fullState];
+    }
+    id snapshot = fullState[kResamplerParametersKey];
+    if ([snapshot isKindOfClass:[NSDictionary class]]) {
+        [self resampler_applySnapshot:snapshot];
+    } else {
+        // Documents saved by 1.2.1 and earlier have only the parameter-tree archive.
+        [self resampler_syncKernelFromStoredValues];
+    }
+}
+
+#pragma mark - AUAudioUnit Overrides
+
+- (NSDictionary<NSString *,id> *)fullState {
+    return [self resampler_annotatedState:[super fullState]];
+}
+
+- (NSDictionary<NSString *,id> *)fullStateForDocument {
+    return [self resampler_annotatedState:[super fullStateForDocument]];
+}
+
+- (void)setFullState:(NSDictionary<NSString *,id> *)fullState {
+    [self resampler_restoreState:fullState document:NO];
+}
+
+- (void)setFullStateForDocument:(NSDictionary<NSString *,id> *)fullStateForDocument {
+    [self resampler_restoreState:fullStateForDocument document:YES];
 }
 
 - (AUAudioUnitBusArray *)inputBusses {

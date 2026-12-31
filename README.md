@@ -42,7 +42,7 @@ No proprietary SDK is needed: the project uses only Apple's iOS SDK (AudioToolbo
 3. Build and run the **ResamplerApp** scheme on an iOS device or simulator. The app registers the Audio Unit; hosts such as GarageBand, AUM or the included AUv3Host can then load it.
 4. Build the **ResamplerMac** scheme for My Mac. It is a native macOS app (not Mac Catalyst) with bundle ID `com.blamsoft.ResamplerMac`. The Audio Unit extension is `com.blamsoft.ResamplerMac.AppExtension`. Both compile the same DSP and kernel sources as the iOS plug-in. The component type / subtype / manufacturer stays `aufx / fltr / bLam`.
 
-The iOS deployment target is 12.0 and the macOS deployment target is 12.0, so a current Xcode may ask to update project settings.
+The iOS deployment target is 15.0 and the macOS deployment target is 12.0.
 
 ## What is not in this repository
 
