@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "DSPKernel.hpp"
 #include "ResamplerDSPKernel.hpp"
 
 static int g_fails = 0;
@@ -399,6 +400,130 @@ static void testRejectsTooManyFrames() {
     expect(k.testStaged() == 0, "rejected render does not consume input");
 }
 
+class ProbeKernel : public DSPKernel {
+public:
+    AUAudioFrameCount framesProcessed = 0;
+    AUAudioFrameCount maxRequest = 0;
+    float lastValue = -1.f;
+    int eventCount = 0;
+
+    void process(AUAudioFrameCount frameCount, AUAudioFrameCount bufferOffset) override {
+        (void)bufferOffset;
+        framesProcessed += frameCount;
+        if (frameCount > maxRequest) {
+            maxRequest = frameCount;
+        }
+    }
+
+    void startRamp(AUParameterAddress address, AUValue value, AUAudioFrameCount duration) override {
+        (void)address;
+        (void)duration;
+        lastValue = value;
+        eventCount++;
+    }
+};
+
+static AURenderEvent makeParamEvent(AUEventSampleTime sampleTime, AUParameterAddress address, float value) {
+    AURenderEvent event;
+    std::memset(&event, 0, sizeof(event));
+    event.parameter.head.eventType = AURenderEventParameterRamp;
+    event.parameter.head.eventSampleTime = sampleTime;
+    event.parameter.parameterAddress = address;
+    event.parameter.value = value;
+    event.parameter.rampDurationSampleFrames = 0;
+    return event;
+}
+
+static void testBaseKernelEarlyEvents() {
+    ProbeKernel kernel;
+    AURenderEvent event = makeParamEvent(-8, ResamplerParamMix, 12.f);
+    AudioTimeStamp ts;
+    std::memset(&ts, 0, sizeof(ts));
+    ts.mSampleTime = 64;
+    kernel.processWithEvents(&ts, 32, &event);
+    expect(kernel.framesProcessed == 32, "base kernel early event still renders only this buffer");
+    expect(kernel.maxRequest <= 32, "base kernel early event does not request frames past the buffer");
+    expect(kernel.eventCount == 1, "base kernel consumes an event stamped before the buffer");
+    expect(kernel.lastValue == 12.f, "base kernel applies the early event value");
+}
+
+static void testKernelEarlyEvents() {
+    const int N = 64;
+    std::vector<float> inL, inR;
+    makeInput(inL, inR, N);
+
+    ResamplerDSPKernel atStart;
+    setup(atStart);
+    Ev startEv{0, ResamplerParamMix, 0.f, 0};
+    Stereo startOut = renderEvents(inL, inR, {N}, {startEv}, atStart);
+
+    ResamplerDSPKernel early;
+    setup(early);
+    Stereo earlyOut;
+    earlyOut.L.assign(N, -999.f);
+    earlyOut.R.assign(N, -999.f);
+    AURenderEvent event = makeParamEvent(-12, ResamplerParamMix, 0.f);
+    AudioBufferList inSlice, outSlice;
+    std::memset(&inSlice, 0, sizeof(inSlice));
+    std::memset(&outSlice, 0, sizeof(outSlice));
+    inSlice.mNumberBuffers = 2;
+    inSlice.mBuffers[0].mNumberChannels = 1;
+    inSlice.mBuffers[0].mData = inL.data();
+    inSlice.mBuffers[0].mDataByteSize = (UInt32)(N * sizeof(float));
+    inSlice.mBuffers[1] = inSlice.mBuffers[0];
+    inSlice.mBuffers[1].mData = inR.data();
+    outSlice.mNumberBuffers = 2;
+    outSlice.mBuffers[0].mNumberChannels = 1;
+    outSlice.mBuffers[0].mData = earlyOut.L.data();
+    outSlice.mBuffers[0].mDataByteSize = (UInt32)(N * sizeof(float));
+    outSlice.mBuffers[1] = outSlice.mBuffers[0];
+    outSlice.mBuffers[1].mData = earlyOut.R.data();
+    early.setBuffers(&inSlice, &outSlice);
+    AudioTimeStamp ts;
+    std::memset(&ts, 0, sizeof(ts));
+    ts.mSampleTime = 128;
+    early.processWithEvents(&ts, (AUAudioFrameCount)N, &event);
+    checkIdentical(earlyOut, startOut, "event stamped before the buffer matches an event at sample 0");
+    expect(early.getParameter(ResamplerParamMix) == 0.f, "early event updates the mix goal");
+}
+
+static void testMonoBuffers() {
+    const int N = 64;
+    std::vector<float> inL, inR;
+    makeInput(inL, inR, N);
+    inR = inL;
+
+    ResamplerDSPKernel stereo;
+    setup(stereo);
+    Stereo stereoOut = renderBlocks(inL, inR, {N}, stereo);
+
+    ResamplerDSPKernel mono;
+    setup(mono);
+    std::vector<float> monoOut(N, -999.f);
+    AudioBufferList inBl, outBl;
+    std::memset(&inBl, 0, sizeof(inBl));
+    std::memset(&outBl, 0, sizeof(outBl));
+    inBl.mNumberBuffers = 1;
+    inBl.mBuffers[0].mNumberChannels = 1;
+    inBl.mBuffers[0].mData = inL.data();
+    inBl.mBuffers[0].mDataByteSize = (UInt32)(N * sizeof(float));
+    outBl.mNumberBuffers = 1;
+    outBl.mBuffers[0].mNumberChannels = 1;
+    outBl.mBuffers[0].mData = monoOut.data();
+    outBl.mBuffers[0].mDataByteSize = (UInt32)(N * sizeof(float));
+    mono.setBuffers(&inBl, &outBl);
+    mono.process((AUAudioFrameCount)N, 0);
+
+    bool ok = true;
+    for (int i = 0; i < N; i++) {
+        if (monoOut[i] != stereoOut.L[i]) {
+            ok = false;
+            break;
+        }
+    }
+    expect(ok, "mono buffer matches the left channel of identical stereo");
+}
+
 static void testModePrevInitialized() {
     ResamplerDSPKernel a, b;
     expect(a.testRoutingPrev() == 0, "routing_mode_prev starts at 0");
@@ -419,6 +544,9 @@ int main() {
     testOddBlocks();
     testEvents();
     testRejectsTooManyFrames();
+    testBaseKernelEarlyEvents();
+    testKernelEarlyEvents();
+    testMonoBuffers();
     if (g_fails) {
         std::fprintf(stderr, "%d checks failed\n", g_fails);
         return 1;
